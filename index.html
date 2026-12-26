@@ -51,12 +51,16 @@ p{margin:0;max-width:42ch}
 .tag b{font:700 14px var(--f);color:#0b0d12;background:#fff;padding:5px 10px;white-space:nowrap}
 .dimtxt{position:fixed;left:0;top:0;z-index:2;opacity:0;pointer-events:none;font:700 14px var(--f);background:#0a2472;padding:1px 8px;white-space:nowrap}
 #pad{position:fixed;z-index:4;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:none;justify-content:space-between;padding:0 16px}
-#pad div{display:flex;gap:10px}
+#pad div{display:flex;gap:10px;align-items:flex-end}
+#stick{position:relative;width:168px;height:66px;border-radius:33px;background:#0b0d12aa;border:1px solid #ffffff3d;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+#stick i{position:absolute;left:50%;top:6px;width:52px;height:52px;margin-left:-26px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff,#aab2c0 45%,#3a404c 85%);transform:translateX(calc(var(--x,0)*52px))}
+#tilt{display:none}body.driving #tilt:not([hidden]){display:inline-block}#tilt[aria-pressed=true]{background:var(--ink);color:#0b0d12}
+#tiltnote{flex-basis:100%;font-size:12px}#tiltnote:empty{display:none}
 #pad button{width:72px;height:66px;padding:0;touch-action:none;background:#0b0d12aa}
 body.driving #pad{display:flex}
 body.driving .cap p,body.driving .cap h2{display:none}
 body.driving .cap .row{margin-top:8px}
-body.driving .cap{bottom:auto;top:72px}
+body.driving .cap{bottom:auto;top:72px;max-width:min(430px,calc(100% - 140px))}
 body.driving .tach{bottom:auto;top:72px}
 .garage{gap:8px;flex-wrap:wrap}.garage button{padding:9px 13px;font-size:13px}.garage button[aria-pressed=true]{background:var(--ink);color:#0b0d12;border-color:var(--ink)}
 #order{flex-wrap:wrap}
@@ -217,7 +221,7 @@ body.driving #words,body.driving #shift{display:none}
 </div></section>
 <section id="drive" data-name="Drive" style="--h:180vh"><div class="pin">
   <div class="cap"><h2>Your turn.</h2><p>Knock down the cones. Use arrow keys or WASD, with space for the handbrake.</p>
-  <div class="row"><button type="button" id="take" aria-pressed="false">Take the wheel</button><span id="cones">0 of 30 cones</span></div></div>
+  <div class="row"><button type="button" id="take" aria-pressed="false">Take the wheel</button><span id="cones">0 of 30 cones</span><button type="button" id="tilt" aria-pressed="false" hidden>Tilt to steer</button><span id="tiltnote" role="status"></span></div></div>
   <div class="tach"><b id="dkmh">0</b><span>km/h</span></div>
 </div></section>
 <section id="finish" data-name="Paint" style="--h:160vh"><div class="pin">
@@ -238,7 +242,7 @@ body.driving #words,body.driving #shift{display:none}
   <div class="mark" id="mark" role="img" aria-label="Car garage"></div>
 </footer>
 
-<div id="pad" aria-label="Driving controls"><div><button type="button" data-k="l">Left</button><button type="button" data-k="r">Right</button></div><div><button type="button" data-k="b">Brake</button><button type="button" data-k="g">Go</button></div></div>
+<div id="pad" aria-label="Driving controls"><div id="stick" role="slider" tabindex="0" aria-label="Steering" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i></div><div><button type="button" data-k="b">Brake</button><button type="button" data-k="g">Go</button></div></div>
 
 
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
@@ -719,20 +723,46 @@ startB.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- driving ---------- */
 let driving=false;const keys={},car2={x:0,z:0,h:0,vx:0,vz:0,steer:0,u:0};
-function setDrive(v){driving=v;document.body.classList.toggle('driving',v);const b=$('#take');b.setAttribute('aria-pressed',v);b.textContent=v?'Hand it back':'Take the wheel';for(const k in keys)keys[k]=false;
+function setDrive(v){driving=v;document.body.classList.toggle('driving',v);const b=$('#take');b.setAttribute('aria-pressed',v);b.textContent=v?'Hand it back':'Take the wheel';for(const k in keys)keys[k]=false;setStick(0);if(!v&&tilting)setTilt(false);
   if(v){scrollTo(0,lerp(anchors[5][0],anchors[5][1],.5));car2.x=car2.z=car2.vx=car2.vz=car2.h=car2.steer=0;placeCones();skidN=0;skid.count=0;if(!running){running=true;rpm=2500;audio();label()}b.blur()}}
 for(const t of['wheel','touchmove'])addEventListener(t,e=>{if(driving)e.preventDefault()},{passive:false});
 $('#take').onclick=()=>setDrive(!driving);
 const MAP={ArrowUp:'g',KeyW:'g',ArrowDown:'b',KeyS:'b',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',Space:'h'};
 addEventListener('keydown',e=>{if(!driving)return;if(e.code==='Escape')return setDrive(false);const k=MAP[e.code];if(k){e.preventDefault();keys[k]=true}});
 addEventListener('keyup',e=>{const k=MAP[e.code];if(k)keys[k]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+/* steering: a slide stick under the thumb, or the phone itself */
+let stickX=0,tiltX=0,tilting=false,zero=null,heard=false;
+const stick=$('#stick'),tiltB=$('#tilt'),note=$('#tiltnote');
+const setStick=v=>{stickX=clamp(v,-1,1);stick.style.setProperty('--x',stickX);stick.setAttribute('aria-valuenow',Math.round(stickX*100))};
+const slide=e=>{const r=stick.getBoundingClientRect();setStick((e.clientX-r.left-r.width/2)/(r.width/2-30))};
+stick.addEventListener('pointerdown',e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);slide(e)});
+stick.addEventListener('pointermove',e=>{if(stick.hasPointerCapture(e.pointerId))slide(e)});
+for(const v of['pointerup','pointercancel','lostpointercapture','blur'])stick.addEventListener(v,()=>setStick(0));
+stick.addEventListener('contextmenu',e=>e.preventDefault());
+const angle=()=>(screen.orientation&&screen.orientation.angle)??window.orientation??0;
+function leaned(e){if(e.beta===null||e.gamma===null)return;heard=true;
+  const a=angle(),v=a===90?e.beta:a===270||a===-90?-e.beta:e.gamma;
+  if(zero===null)zero=v;                                   /* however it is being held now is straight ahead */
+  const d=v-zero;tiltX=clamp(Math.sign(d)*Math.max(0,Math.abs(d)-2)/24,-1,1);
+  if(driving&&!stickX){stick.style.setProperty('--x',tiltX)}}
+function setTilt(v){tilting=v;zero=null;tiltX=0;heard=false;setStick(0);tiltB.setAttribute('aria-pressed',v);tiltB.textContent=v?'Tilt is on':'Tilt to steer';note.textContent='';
+  removeEventListener('deviceorientation',leaned);if(!v)return;
+  addEventListener('deviceorientation',leaned);
+  setTimeout(()=>{if(tilting&&!heard){setTilt(false);note.textContent='No tilt readings from this device. Use the stick.'}},1500)}
+tiltB.hidden=!(window.DeviceOrientationEvent&&matchMedia('(pointer: coarse)').matches);
+if(matchMedia('(pointer: coarse)').matches)$('#drive .cap p').textContent='Knock down the cones. Slide the stick to steer, or tilt your phone.';
+tiltB.onclick=async()=>{if(tilting)return setTilt(false);
+  try{if(typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted'){note.textContent='Motion access was not allowed. Use the stick.';return}}
+  catch(e){note.textContent='Motion access is not available here. Use the stick.';return}
+  setTilt(true)};
+addEventListener('orientationchange',()=>zero=null);
 for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k;
   b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true});
   for(const v of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(v,()=>keys[k]=false);
   b.addEventListener('contextmenu',e=>e.preventDefault())}
 function physics(dt){
   const c=car2,fx=Math.cos(c.h),fz=-Math.sin(c.h),rx=Math.sin(c.h),rz=Math.cos(c.h);let u=c.vx*fx+c.vz*fz,lat=c.vx*rx+c.vz*rz;
-  c.steer+=(((keys.l?1:0)-(keys.r?1:0))*.55/(1+Math.abs(u)*.05)-c.steer)*(1-Math.exp(-dt*7));
+  c.steer+=(clamp((keys.l?1:0)-(keys.r?1:0)-stickX-tiltX,-1,1)*.55/(1+Math.abs(u)*.05)-c.steer)*(1-Math.exp(-dt*7));
   if(keys.g)u+=10*dt;if(keys.b)u-=(u>0?18:6)*dt;u*=Math.exp(-dt*(keys.g||keys.b?.25:.9));u=clamp(u,-6,22);
   lat*=Math.exp(-dt*(keys.h?1.1:6));c.h+=u/2.62*Math.tan(c.steer)*dt*(keys.h?1.6:1);
   c.vx=fx*u+rx*lat;c.vz=fz*u+rz*lat;c.x+=c.vx*dt;c.z+=c.vz*dt;c.u=u;
