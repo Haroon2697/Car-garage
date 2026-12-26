@@ -800,12 +800,13 @@ const pose=K(.3,.2,14,0,.6,0),camPos=new T.Vector3(8,3,8),camTgt=new T.Vector3()
 let geared=0,last=performance.now(),lastY=scrollY,wheelA=0,dist=0,crank=0,scan=-2.8,kmhNow=0,born=0,spent=0,count=0,quick=0,driveW=0,lastFire=-1,shown=-1;
 cam.layers.enable(1);
 function frame(now){
+  requestAnimationFrame(frame);
   const raw=Math.min(.1,(now-last)/1000);last=now;born+=raw;const y=scrollY,k=reduce?1:1-Math.exp(-raw*8),dy=y-lastY;lastY=y;
   if(!document.hidden&&born>1.2){spent+=raw;if(++count===30){const ms=spent/30*1000;count=spent=0;
     if(ms>21){quick=0;if(sharp()>.75){scale*=ms>33?.72:.85;size()}else if(ms>33)reflect=false}
     else if(ms<17.5&&scale<1){if(++quick>=6){quick=0;scale=Math.min(1,scale*1.1);size()}}else quick=0}}
   {const f=y>anchors[anchors.length-1][1]+innerHeight-60;document.body.classList.toggle('atfoot',f)}
-  if(y>anchors[anchors.length-1][1]+innerHeight){count=spent=0;if(gate.hidden===false)openGate(false);requestAnimationFrame(frame);return}
+  if(y>anchors[anchors.length-1][1]+innerHeight){count=spent=0;if(gate.hidden===false)openGate(false);return}
   /* where are we */
   let i=0;while(i<secs.length-1&&y>anchors[i+1][0]-innerHeight*.5)i++;
   let j=0;while(j<secs.length-1&&y>anchors[j+1][0])j++;
@@ -825,12 +826,12 @@ function frame(now){
   if(running&&holding){if(rpm>6800)rpm+=raw*3800;if(rpm>7300){rpm=6850;if(sfx)sfx.limit()}}
   {const g=in_(2)?Math.floor(kmhNow/75):in_(5)&&driving?Math.floor(Math.abs(car2.u)/7.4):0;
     if(g>geared&&running&&!holding){if(sfx&&!muted)sfx.shift();rpm=Math.max(900,rpm*.68)}geared=g}
-  if(sfx){const thr=holding&&running?1:kick>.3?.8:driving?(keys.g?1:.12):i===2?clamp((goal-kmhNow)/40+pace*.35):.15;sfx.set(Math.max(500,rpm),thr,!muted&&running&&!document.hidden)}
   if(i===0){setText($('#rpm'),Math.round(rpm/10)*10);$('#rpmbar').style.clipPath=`inset(0 ${100-clamp(rpm/8000)*100}% 0 0)`}
 
   /* speed run */
   const sp=prog(2),goal=i===2?smooth(clamp(sp/.6))*cur.info.top:0;kmhNow+=(goal-kmhNow)*(1-Math.exp(-raw*3));setText($('#kmh'),Math.round(kmhNow));
   const pace=kmhNow/cur.info.top;dist+=reduce?0:pace*raw*24;sweep.uDist.value=dist;sweep.uAmt.value=clamp(pace*1.6)*in_(2)*.7;
+  if(sfx)try{const thr=holding&&running?1:kick>.3?.8:driving?(keys.g?1:.12):i===2?clamp((goal-kmhNow)/40+pace*.35):.15;sfx.set(Math.max(500,rpm),thr,!muted&&running&&!document.hidden)}catch(e){console.error(e);sfx=null}
   const moving=i===2;floorU.uRoad.value+=((moving?1:0)-floorU.uRoad.value)*(1-Math.exp(-raw*6));floorU.uDist.value=dist;
   rushM.opacity=clamp(pace*2.2)*.9*(moving?1:0);rush.visible=rushM.opacity>.02;
   if(rush.visible){const l=Math.hypot(cam.position.x,cam.position.z)||1,cx=cam.position.x/l,cz=cam.position.z/l;
@@ -909,7 +910,6 @@ function frame(now){
   R.clear();
   if(reflect){world.scale.y=-1;floor.visible=false;const s=shadow.visible;shadow.visible=false;throws.visible=false;ring.visible=false;cam.layers.set(0);R.render(scene,cam);cam.layers.enable(1);R.clearDepth();world.scale.y=1;floor.visible=true;shadow.visible=s;throws.visible=true;ring.visible=xr&&scan<2.6}
   R.render(scene,cam);
-  requestAnimationFrame(frame);
 }
 /* ---------- navbar: the chapters are gears ---------- */
 const GEARS=['N','1','2','3','4','5','6'],SPOT=[[150,115],[50,40],[50,190],[150,40],[150,190],[250,40],[250,190]];
