@@ -159,6 +159,9 @@ footer h2{margin:clamp(56px,9vw,120px) 0 28px;font-size:clamp(38px,6vw,92px)}
 
 header{transition:background .25s}
 body.atfoot header{background:#050608f2;box-shadow:0 -8px 0 #050608f2;border-bottom:1px solid #ffffff1f;padding-block:8px}
+button[aria-busy=true]{position:relative;overflow:hidden;cursor:progress}
+button[aria-busy=true]::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:40%;background:var(--hot);animation:fetch .9s linear infinite}
+@keyframes fetch{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
 body.driving #words,body.driving #shift{display:none}
 @media(max-width:800px){
  header{gap:8px;grid-template-columns:1fr auto 1fr;padding-inline:14px}
@@ -506,20 +509,37 @@ let first=0;try{first=+localStorage.getItem('paint')||0}catch(e){}
 let running=false,holding=false,charge=0,rpm=0,kick=0,ac,sfx,muted=false;
 /* ---------- the garage ---------- */
 const built=[];let cur=null,at=0,ready=false;
+/* On the web the other cars are separate files (cars/<id>.js), fetched only when someone asks for one.
+   The single-file build carries them inside the page instead. */
+const fetching={};
+const carData=id=>{const el=document.getElementById('car-'+id);return el?JSON.parse(el.textContent):window.CARDATA&&window.CARDATA[id]};
+function fetchCar(id){
+  if(window.CARDATA&&window.CARDATA[id])return Promise.resolve();
+  return fetching[id]??=new Promise((ok,no)=>{const t=document.createElement('script');t.src=`cars/${id}.js`;t.onload=ok;
+    t.onerror=()=>{delete fetching[id];t.remove();no(new Error('cars/'+id+'.js did not load'))};document.head.appendChild(t)})}
+let wanted=0;
+const carButtons=i=>[...garages.map(g=>g.children[i]),$('#line').children[i]].filter(Boolean);
+function busy(i,v){for(const b of carButtons(i))b.setAttribute('aria-busy',v)}
 function buildCar(i){
   const info=INFO[i];let o;
   if(i===0){const by={};o=makeRig(CAR,m=>MAT[m.mat]);o.lamps=null;o.head=[2.1,.66,.68]}
-  else{const el=document.getElementById('car-'+info.id);if(!el)return null;
-    const src=JSON.parse(el.textContent),data=window.carDecode(src.bin,src.meta),lamps_=[];
+  else{const src=carData(info.id);if(!src)return null;
+    const data=window.carDecode(src.bin,src.meta),lamps_=[];
     o=makeRig(data,otherMats(data,lamps_));o.lamps=lamps_;o.head=data.head}
   o.info=info;o.engine=buildEngine(info.motor);o.engine.eng.position.set(info.motor.at[0],info.motor.at[1],0);body.add(o.engine.eng);
   return o}
 const garages=[...document.querySelectorAll('.garage')];
-garages.forEach(g=>INFO.forEach((info,i)=>{const b=document.createElement('button');b.type='button';b.textContent=info.tab;b.onclick=()=>choose(i);g.appendChild(b)}));
+garages.forEach(g=>INFO.forEach((info,i)=>{const b=document.createElement('button');b.type='button';b.textContent=info.tab;b.onclick=()=>choose(i);g.appendChild(b);
+  /* pointing at a name starts its download a moment early */
+  if(i)for(const ev of['pointerenter','focus','touchstart'])b.addEventListener(ev,()=>{if(window.SPLIT)fetchCar(info.id).catch(()=>{})},{passive:true})}));
 const dimEls=[0,1,2].map(()=>{const l=document.createElement('div'),s=document.createElement('div');l.className='dimline';s.className='dimtxt';$('#dims').append(l,s);return[l,s]});
 let dims=[],orderEls=[];
 function choose(i){
+  wanted=i;
   let next=built[i];
+  if(!next&&window.SPLIT&&i>0&&!carData(INFO[i].id)){busy(i,true);
+    fetchCar(INFO[i].id).then(()=>{busy(i,false);if(wanted===i)choose(i)},e=>{console.error(e);busy(i,false);
+      for(const b of carButtons(i))b.title='Could not load this car. Check your connection and press again.'});return}
   if(!next){try{next=buildCar(i)}catch(e){console.error(e);return}if(!next){if(!ready)addEventListener('load',()=>choose(i),{once:true});return}built[i]=next}
   if(cur){cur.rig.visible=false;cur.engine.eng.visible=false;for(const g of cur.ghosts)g.visible=false}
   cur=next;at=i;cur.rig.visible=true;const d=cur.info,U=.0010465,h=cur.head;
@@ -811,7 +831,8 @@ const TINT=['#8e0d18','#a5120c','#4a5262','#8a6a00'];
 $('#band').innerHTML=`<span>${INFO.map(c=>c.brand+' '+c.name).join(' / ')} /</span>`.repeat(2);
 INFO.forEach((c,n)=>{const b=document.createElement('button');b.type='button';b.style.setProperty('--c',TINT[n]);
   b.innerHTML=`<strong>${c.tab}</strong><span>${c.power}<br><small>power</small></span><span>${c.sprint[1]}<br><small>0 to 100 km/h</small></span><span>${c.top} km/h<br><small>top speed</small></span>`;
-  b.onclick=()=>{choose(n);scrollTo({top:0,behavior:reduce?'auto':'smooth'})};$('#line').appendChild(b)});
+  b.onclick=()=>{choose(n);scrollTo({top:0,behavior:reduce?'auto':'smooth'})};$('#line').appendChild(b);
+  if(n)for(const ev of['pointerenter','focus','touchstart'])b.addEventListener(ev,()=>{if(window.SPLIT)fetchCar(c.id).catch(()=>{})},{passive:true})});
 {const link=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
   $('#fine').innerHTML=INFO.map(c=>{const d=c.credit;return`<p><b>${c.brand} ${c.name}.</b> 3D model adapted from ${link(d[1],d[0])} by ${d[2]}, ${link(d[4],d[3])}. ${d[5]}</p>`}).join('')+
   '<p>Unofficial fan project, not affiliated with or endorsed by any car maker. Names and marks belong to their owners.</p><p>Engine sounds are generated in your browser and the engines seen in x-ray are illustrations.</p>'}
@@ -825,7 +846,7 @@ choose(0);ready=true;words.forEach((w,q)=>w.textContent=WORDS[q]||cur.info.tab);
     if(driving||holding||Math.abs(scrollY-lastY)>1){setTimeout(warm,800);return}
     try{const o=buildCar(i);if(!o)return;built[i]=o;R.compile(o.rig,cam,scene);o.rig.visible=false}catch(e){console.error(e);return}
     setTimeout(()=>idle(warm),600)};
-  const go=()=>setTimeout(()=>idle(warm),2500);if(document.readyState==='complete')go();else addEventListener('load',go)}
+  const go=()=>{if(!window.SPLIT)setTimeout(()=>idle(warm),2500)};if(document.readyState==='complete')go();else addEventListener('load',go)}
 {const hidden=[cur.engine.eng,ring,coneG,rush,...cur.ghosts];hidden.forEach(o=>o.visible=true);R.compile(scene,cam);hidden.forEach(o=>o.visible=false)}
 requestAnimationFrame(frame);
 })();

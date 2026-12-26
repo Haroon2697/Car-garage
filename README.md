@@ -8,7 +8,7 @@ Start the engine, scroll through the chapters, look inside in x-ray, drive among
 
 ## Run it
 
-Open `index.html` in a current browser. It is one self-contained file. Only the fonts come from the network.
+Open `index.html` in a current browser. It carries the 911, and the other cars are fetched from `cars/` when you pick them. `python3 build.py` also writes `single.html`, one file with all four cars.
 
 ## Edit it
 
