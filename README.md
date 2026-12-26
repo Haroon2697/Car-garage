@@ -4,7 +4,7 @@
 
 An unofficial, scroll-driven fan project with four cars in one studio: Porsche 911 Carrera 4S, Ferrari F40, BMW M4 CSL and Lamborghini Centenario.
 
-Start the engine, scroll through the chapters, look inside in x-ray, drive among the cones and change the paint.
+Start the engine and hear it, scroll through a different signature moment for each car, look inside in x-ray, drive among the cones with keys, a touch stick or phone tilt, and change the paint.
 
 ## Run it
 

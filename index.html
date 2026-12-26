@@ -186,6 +186,17 @@ body.driving #words,body.driving #shift{display:none}
  .line button{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.line strong{grid-column:1/-1}
  .fine{grid-template-columns:1fr}
 }
+header button{white-space:nowrap}
+/* short screens: a small phone, or any phone held sideways */
+@media(max-width:800px) and (max-height:640px){
+ .cap{bottom:14px}.cap h1,.cap h2{font-size:27px}.cap p{font-size:13px;line-height:1.45;margin-top:8px}.cap .row{margin-top:10px}
+ .cap .garage{flex-wrap:nowrap;gap:6px}.garage button{padding:7px 8px;font-size:12px}
+ .sw button{width:36px;height:36px}#start{padding-block:10px}
+}
+@media(max-height:500px){
+ .cap{bottom:12px}.cap h1,.cap h2{font-size:28px}.cap p{font-size:13px;line-height:1.4;margin-top:6px}.cap .row{margin-top:8px}
+ .garage button{padding:6px 10px;font-size:12px}.sw button{width:32px;height:32px}#start{padding-block:8px}
+}
 @media(prefers-reduced-motion:reduce){.go .l,.cap .go::after,.cap.play>*,.band span,#gate{animation:none!important}.mark i{transform:none;transition:none}}
 </style>
 
@@ -538,7 +549,7 @@ const SHOTS=[
   p=>{const c=SIG[at];if(!tall)return path(c.wide,p);const v=path(c.tall,p);v[2]*=lerp(1,.86,clamp(p*2));return v},
   p=>path([K(1.57,.07,9.5,0,.6,0,.04,.02),K(1.7,.09,9.5,0,.6,0,.04,.02),K(2.75,.2,9,0,.7,0,.08,0),K(.45,.1,8.5,0,.6,0,.08,0)],p),
   p=>path([K(1.75,.2,9.5,-.2,.6,0,.14,0),K(1.95,.3,8.2,-.7,.6,0,.14,0),K(2.2,.5,tall?3.5:4.3,-1.7,.6,0,.14,0),K(1.25,.72,tall?3.5:4.3,-1.72,.6,0,.14,0)],p),
-  p=>tall?K(Math.PI,1.553,9.6,0,0,0,0,.12):K(HP,1.553,12,0,0,0,.14,0),
+  p=>tall?K(Math.PI,1.553,H<=640?14:9.6,0,0,0,0,H<=640?.17:.12):K(HP,1.553,12,0,0,0,.14,0),
   p=>K(Math.PI,.15,11,0,1.1,0,tall?0:.16,-.04),
   p=>path([K(.75,.1,9.5,0,.6,0,.17,tall?.31:0),K(.55,.12,9.5,0,.6,0,.17,tall?.31:0)],p)];
 let W,H,anchors,reflect=true,scale=1,pw=0,ph=0,pr=0;
@@ -881,7 +892,7 @@ function frame(now){
     want.lerp(V.set(car2.x-fx*b,tall?4.6:2.7,car2.z-fz*b),driveW);wantT.lerp(V.set(car2.x+fx*3,1.1,car2.z+fz*3),driveW)}
   camPos.copy(want);camTgt.copy(wantT);
   cam.position.copy(camPos);cam.lookAt(camTgt);
-  const ox=tall?0:-sx*W*(1-driveW),oy=(tall?(i===5&&!driving?.02:i===1?.02:Math.max(sy,.09)):sy)*H*(1-driveW*.5);
+  const ox=tall?0:-sx*W*(1-driveW),oy=(tall?(i===5&&!driving?.02:i===1?.02:H<=640&&i===0?.22:Math.max(sy,.09)):sy)*H*(1-driveW*.5);
   cam.setViewOffset(W,H,ox,oy,W,H);cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
 
