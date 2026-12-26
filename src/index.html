@@ -357,12 +357,12 @@ const INFO=[
  {id:'f40',tab:'F40',name:'F40',brand:'Ferrari',owner:'Ferrari S.p.A.',marks:'Ferrari and F40',gen:'the F40 of 1987',header:'F40 fan project',
   top:324,len:4358,wid:1970,wb:2450,height:'1,124 mm',power:'478 PS',sprint:['0 to 100 km/h','4.1 s'],paint:0,
   stance:['Wedge and wing.'],heading:'Eight, with two turbos.',blurb:'2.9 litres of V8 behind the seats.',
-  motor:{order:[1,5,3,7,4,8,2,6],banks:2,angle:90,at:[-1.0,.5],front:false,res:[125,470,1750],pipe:3.6,bright:1.25,bankB:HALF(8)},
+  motor:{order:[1,5,3,7,4,8,2,6],banks:2,angle:90,at:[-1.0,.5],front:false,turbo:true,res:[125,470,1750],pipe:3.6,bright:1.25,bankB:HALF(8)},
   credit:['Ferrari f40','https://sketchfab.com/3d-models/ferrari-f40-52a66c41cfcd4f999fb1b1c49bf24d70','Black Snow','CC BY 4.0','https://creativecommons.org/licenses/by/4.0/','Simplified, recoloured, logos removed.']},
  {id:'m4',tab:'M4 CSL',name:'M4 CSL',brand:'BMW',owner:'BMW AG',marks:'BMW and M4',gen:'the G82 M4 CSL',header:'M4 CSL fan project',
   top:307,len:4794,wid:1887,wb:2857,height:'1,385 mm',power:'550 PS',sprint:['0 to 100 km/h','3.7 s'],paint:1,
   stance:['Long nose.\nShort tail.'],heading:'Six, in a line.',blurb:'3.0 litres with two turbos, under the bonnet.',
-  motor:{order:[1,5,3,6,2,4],banks:1,angle:0,at:[1.45,.55],front:true,res:[88,290,980],pipe:6,bright:.85,bankB:c=>c>3},
+  motor:{order:[1,5,3,6,2,4],banks:1,angle:0,at:[1.45,.55],front:true,turbo:true,res:[88,290,980],pipe:6,bright:.85,bankB:c=>c>3},
   credit:['BMW m4 CSL 2023','https://sketchfab.com/3d-models/bmw-m4-csl-2023-26d05968e63b4fc28205cbb9abb0ea41','Black Snow','CC BY 4.0','https://creativecommons.org/licenses/by/4.0/','Simplified, recoloured, badges removed.']},
  {id:'centenario',tab:'Centenario',name:'Centenario',brand:'Lamborghini',owner:'Automobili Lamborghini S.p.A.',marks:'Lamborghini and Centenario',gen:'the Centenario of 2016',header:'Centenario fan project',
   top:350,len:4924,wid:2062,wb:2700,height:'1,143 mm',power:'770 PS',sprint:['0 to 100 km/h','2.8 s'],paint:2,
@@ -590,21 +590,25 @@ const startB=$('#start'),muteB=$('#mute');
 /* ---------- engine sound: rendered from the firing order, not played from a tone generator ----------
    Every cylinder sends its own pressure pulse down an exhaust pipe. Loops are rendered at four engine
    speeds when sound is first switched on, then pitched and cross-faded as the revs move. */
-const RPMS=[1000,2400,4400,6800];
-function renderLoop(sr,prof,rpm){
+const RPMS=[900,1600,2600,3800,5200,7000];
+/* Each speed is rendered twice, on the throttle and off it, because an engine that is pulling
+   sounds hard and sharp and one that is coasting sounds soft and lumpy. */
+function renderLoop(sr,prof,rpm,on){
   const cycle=120/rpm,cycles=Math.max(4,Math.round(1.1/cycle)),N=Math.round(cycles*cycle*sr),n=prof.order.length;
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647*2-1;
   const own=prof.order.map(()=>({a:1+rnd()*.22,t:rnd()*.014}));      /* no two cylinders are alike */
-  const exA=new Float32Array(N),exB=new Float32Array(N),air=new Float32Array(N),noise=new Float32Array(N);
+  const exA=new Float32Array(N),exB=new Float32Array(N),air=new Float32Array(N),noise=new Float32Array(N),tick=new Float32Array(N);
   for(let i=0;i<N;i++)noise[i]=rnd();
-  const load=Math.min(1,rpm/6000);
+  const load=Math.min(1,rpm/6000),lump=on?.14:.42;
   for(let c=0;c<cycles;c++)for(let k=0;k<n;k++){
-    const cyl=prof.order[k],o=own[k],at=Math.round((c+k/n+(o.t+rnd()*.006)/n*2)*cycle*sr),amp=o.a*(1+rnd()*.14);
-    const out=prof.bankB(cyl)?exB:exA,dur=Math.min(cycle*.42,.021-.009*load),L=Math.round(dur*sr);
+    const cyl=prof.order[k],o=own[k],at=Math.round((c+k/n+(o.t+rnd()*.006)/n*2)*cycle*sr),amp=o.a*(1+rnd()*lump);
+    const out=prof.bank[k]?exB:exA,dur=Math.min(cycle*.42,.021-.009*load),L=Math.round(dur*sr);
     for(let j=0;j<L*3;j++){const x=j/L,i=((at+j)%N+N)%N;
       const blow=x*7*Math.exp(1-x*7),suck=-.34*Math.exp(-(x-.55)*(x-.55)*18);          /* blow-down, then the return wave */
-      out[i]+=amp*(blow+suck+noise[(i*3+cyl*977)%N]*(.16+.3*load)*Math.exp(-x*3.4));
-      air[i]+=noise[(i+cyl*131)%N]*Math.exp(-x*2.2)*.5}}
+      out[i]+=amp*(blow+suck+noise[(i*3+cyl*977)%N]*(on?.16+.3*load:.08+.1*load)*Math.exp(-x*3.4));
+      air[i]+=noise[(i+cyl*131)%N]*Math.exp(-x*2.2)*.5}
+    /* the valve gear: a small dry click beside every firing, out of step with it */
+    for(let j=0,m=Math.round(.0022*sr);j<m;j++){const i=((at+Math.round(cycle/n*.43*sr)+j)%N+N)%N;tick[i]+=noise[(i*7+cyl*389)%N]*Math.exp(-j/m*5)*(.6+rnd()*.4)}}
   /* filters run over the loop twice and keep the second pass, so the seam cannot click */
   const filt=(src,type,f,q)=>{const w=2*Math.PI*f/sr,al=Math.sin(w)/(2*q),cs=Math.cos(w);let b0,b1,b2;
     if(type==='bp'){b0=al;b1=0;b2=-al}else if(type==='lp'){b1=1-cs;b0=b2=b1/2}else{b0=b2=(1+cs)/2;b1=-(1+cs)}
@@ -615,34 +619,69 @@ function renderLoop(sr,prof,rpm){
   const a=pipe(exA,prof.pipe,.55),b=pipe(exB,prof.pipe*1.31,.55),mix=new Float32Array(N);
   for(let i=0;i<N;i++)mix[i]=a[i]+b[i];
   const body=filt(mix,'bp',prof.res[0],1.6),bark=filt(mix,'bp',prof.res[1],2.2),edge=filt(mix,'bp',prof.res[2],1.8),
-    low=filt(mix,'lp',prof.res[0]*2.2,.8),hiss=filt(air,'bp',1500+rpm*.25,.9),out=new Float32Array(N);
-  for(let i=0;i<N;i++)out[i]=low[i]*.7+body[i]*1.6+bark[i]*(.8+load)+edge[i]*(.35+load*1.1)*prof.bright+hiss[i]*load*.35;
+    low=filt(mix,'lp',prof.res[0]*2.2,.8),hiss=filt(air,'bp',1500+rpm*.25,.9),valve=filt(tick,'bp',3300,1.4),out=new Float32Array(N);
+  for(let i=0;i<N;i++)out[i]=low[i]*(on?.7:.95)+body[i]*1.6+bark[i]*(.8+load)*(on?1:.45)+edge[i]*(.35+load*1.1)*prof.bright*(on?1:.2)+hiss[i]*load*(on?.35:.12);
   const hp=filt(out,'hp',32,.7);let pk=0;for(let i=0;i<N;i++)pk=Math.max(pk,Math.abs(hp[i]));
-  for(let i=0;i<N;i++)hp[i]=Math.tanh(hp[i]/pk*2.1)*.82;
+  /* the clicks are loud against a slow engine and lost under a fast one */
+  for(let i=0;i<N;i++)hp[i]=Math.tanh(hp[i]/pk*(on?2.4:1.7))*.8+valve[i]*.05*(1-load*.7);
   return hp}
+/* the loops are rendered off the main thread so the page never freezes; if that is refused, one per tick */
+function renderer(){
+  let w=null;const wait=new Map();let id=0;
+  const here=m=>setTimeout(()=>wait.get(m.id)(renderLoop(m.sr,m.prof,m.rpm,m.on)),0);
+  try{const src='const RPMS=0;'+renderLoop.toString()+';onmessage=e=>{const m=e.data,d=renderLoop(m.sr,m.prof,m.rpm,m.on);postMessage({id:m.id,d},[d.buffer])}';
+    const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));w=new Worker(url);
+    w.onmessage=e=>{const f=wait.get(e.data.id);wait.delete(e.data.id);if(f)f(e.data.d)};
+    const asked=new Map();w.onerror=()=>{w=null;for(const m of asked.values())if(wait.has(m.id))here(m)};
+    return(m,done)=>{m.id=++id;wait.set(m.id,done);if(w){asked.set(m.id,m);w.postMessage(m)}else here(m)}}
+  catch(e){return(m,done)=>{m.id=++id;wait.set(m.id,done);here(m)}}}
 function engineAudio(ac){
-  const master=ac.createGain(),tone=ac.createBiquadFilter(),comp=ac.createDynamicsCompressor(),room=ac.createConvolver(),wet=ac.createGain();
-  master.gain.value=0;tone.type='lowpass';tone.frequency.value=2500;
+  const master=ac.createGain(),duck=ac.createGain(),tone=ac.createBiquadFilter(),comp=ac.createDynamicsCompressor(),room=ac.createConvolver(),wet=ac.createGain(),low=ac.createBiquadFilter();
+  master.gain.value=0;tone.type='lowpass';tone.frequency.value=2500;low.type='lowshelf';low.frequency.value=140;low.gain.value=5;
   const ir=ac.createBuffer(2,Math.round(ac.sampleRate*.7),ac.sampleRate);       /* the studio's own echo */
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3.2)}
-  room.buffer=ir;wet.gain.value=.16;tone.connect(comp);tone.connect(room).connect(wet).connect(comp);comp.connect(master).connect(ac.destination);
-  const made=new Map();let voices=[],current=null,lastLoad=0,popAt=0;
+  room.buffer=ir;wet.gain.value=.16;tone.connect(low).connect(duck);duck.connect(comp);duck.connect(room).connect(wet).connect(comp);comp.connect(master).connect(ac.destination);
+  const made=new Map(),render=renderer();let voices=[],current=null,turbo=false,lastLoad=0,popAt=0,spool=0,wander=0,was=0;
   const hiss=ac.createBuffer(1,Math.round(ac.sampleRate*.5),ac.sampleRate);{const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-  function burst(t,freq,len,vol){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=hiss;f.type='bandpass';f.frequency.value=freq;f.Q.value=1.1;
-    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(f).connect(g).connect(tone);s.start(t,Math.random()*.3,len+.02)}
+  function burst(t,freq,len,vol,type='bandpass',q=1.1){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=hiss;f.type=type;f.frequency.value=freq;f.Q.value=q;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(f).connect(g).connect(tone);s.start(t,Math.random()*.2,len+.02)}
+  /* turbochargers: a thin whistle that winds up under load */
+  const air=ac.createBufferSource(),band=ac.createBiquadFilter(),airG=ac.createGain(),whine=ac.createOscillator(),whineG=ac.createGain();
+  air.buffer=hiss;air.loop=true;band.type='bandpass';band.Q.value=14;airG.gain.value=0;whineG.gain.value=0;
+  air.connect(band).connect(airG).connect(comp);whine.connect(whineG).connect(comp);air.start();whine.start();
+  /* a short drop in level: the ignition cut of a gear change or the rev limiter */
+  const cut=(depth,len)=>{const t=ac.currentTime,g=duck.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(depth,t+.012);g.linearRampToValueAtTime(1,t+len)};
   return{
-    use(id,prof){if(current===id)return;current=id;for(const v of voices){v.s.stop();v.g.disconnect()}
-      let loops=made.get(id);if(!loops){loops=RPMS.map(r=>{const d=renderLoop(ac.sampleRate,prof,r),b=ac.createBuffer(1,d.length,ac.sampleRate);b.getChannelData(0).set(d);return b});made.set(id,loops)}
-      voices=loops.map(b=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g).connect(tone);s.start();return{s,g}})},
+    use(id,prof){if(current===id)return;current=id;turbo=!!prof.turbo;spool=0;for(const v of voices){v.g.disconnect();if(v.s)v.s.stop()}
+      let set=made.get(id);
+      if(!set){set=[];const p={order:prof.order,bank:prof.order.map(prof.bankB),res:prof.res,pipe:prof.pipe,bright:prof.bright};
+        /* the speeds heard first are asked for first */
+        for(const k of[0,1,2,3,4,5])for(const on of[false,true]){const v={k,on,buf:null,want:[]};set.push(v);
+          render({sr:ac.sampleRate,prof:p,rpm:RPMS[k],on},d=>{const b=ac.createBuffer(1,d.length,ac.sampleRate);b.getChannelData(0).set(d);v.buf=b;v.want.splice(0).forEach(f=>f())})}
+        made.set(id,set)}
+      voices=set.map(v=>{const o={k:v.k,on:v.on,s:null,g:ac.createGain()};o.g.gain.value=0;o.g.connect(tone);
+        const go=()=>{if(current!==id||o.s)return;o.s=ac.createBufferSource();o.s.buffer=v.buf;o.s.loop=true;o.s.connect(o.g);o.s.start(0,Math.random()*v.buf.duration)};
+        if(v.buf)go();else v.want.push(go);return o})},
     /* the starter motor turning the engine over before it catches */
     crank(){const t=ac.currentTime;for(let k=0;k<9;k++){burst(t+k*.115,190+k%2*60,.085,1.1);burst(t+k*.115+.02,1900,.05,.22)}},
-    set(rpm,load,on){const t=ac.currentTime;let i=0;while(i<RPMS.length-2&&rpm>RPMS[i+1])i++;
-      const x=Math.min(1,Math.max(0,Math.log(Math.max(1,rpm)/RPMS[i])/Math.log(RPMS[i+1]/RPMS[i])));
-      voices.forEach((v,k)=>{v.s.playbackRate.setTargetAtTime(Math.max(.25,rpm/RPMS[k]),t,.03);v.g.gain.setTargetAtTime(k===i?Math.cos(x*Math.PI/2):k===i+1?Math.sin(x*Math.PI/2):0,t,.04)});
-      tone.frequency.setTargetAtTime(900+rpm*.55+load*2600,t,.06);
-      master.gain.setTargetAtTime(on?.16+load*.16+Math.min(1,rpm/7400)*.14:0,t,.07);
-      /* crackles from the exhaust when the throttle is lifted at high revs */
-      if(on&&lastLoad>.6&&load<.3&&rpm>3600)popAt=t+.9;
+    /* gear change: the note breaks for a moment and the exhaust thumps */
+    shift(){const t=ac.currentTime;cut(.18,.13);burst(t+.05,130,.11,1.6,'lowpass');burst(t+.07,900,.05,.5);if(turbo&&spool>.3)burst(t+.04,3200,.22,.35*spool,'highpass',.7)},
+    limit(){cut(.3,.06);if(Math.random()<.5)burst(ac.currentTime+.01,500+Math.random()*700,.04,.6)},
+    set(rpm,load,on){const t=ac.currentTime,dt=Math.min(.1,Math.max(0,t-was));was=t;
+      let i=0;while(i<RPMS.length-2&&rpm>RPMS[i+1])i++;
+      const x=Math.min(1,Math.max(0,Math.log(Math.max(1,rpm)/RPMS[i])/Math.log(RPMS[i+1]/RPMS[i]))),
+        pull=Math.sin(Math.min(1,Math.max(0,load*1.15))*Math.PI/2),coast=Math.cos(Math.min(1,Math.max(0,load*1.15))*Math.PI/2);
+      /* no engine holds perfectly still */
+      wander+=((Math.random()-.5)*(rpm<1400?.05:.012)-wander)*Math.min(1,dt*9);
+      for(const v of voices){const w=v.k===i?Math.cos(x*Math.PI/2):v.k===i+1?Math.sin(x*Math.PI/2):0;v.g.gain.setTargetAtTime(w*(v.on?pull:coast),t,.035);
+        if(v.s)v.s.playbackRate.setTargetAtTime(Math.max(.25,rpm/RPMS[v.k]*(1+wander)),t,.025)}
+      tone.frequency.setTargetAtTime(900+rpm*.55+load*3200,t,.06);
+      const vol=on?.17+load*.18+Math.min(1,rpm/7400)*.14:0;master.gain.setTargetAtTime(vol,t,.07);
+      spool+=((turbo?load*Math.min(1,Math.max(0,(rpm-1800)/3600)):0)-spool)*Math.min(1,dt*2.4);
+      const f=1800+spool*4200;band.frequency.setTargetAtTime(f,t,.05);whine.frequency.setTargetAtTime(f*1.004,t,.05);
+      airG.gain.setTargetAtTime(spool*spool*.9,t,.08);whineG.gain.setTargetAtTime(spool*spool*.012,t,.08);
+      /* lifting off: the turbos let their pressure go, and the exhaust crackles at high revs */
+      if(on&&lastLoad>.6&&load<.3){if(rpm>3600)popAt=t+.9;if(spool>.35){burst(t,3600,.34,.7*spool,'highpass',.7);burst(t+.09,2400,.2,.4*spool)}}
       if(on&&t<popAt&&load<.3&&Math.random()<.13)burst(t+Math.random()*.03,350+Math.random()*900,.05+Math.random()*.05,.9);
       lastLoad=load}}}
 function audio(){if(ac){ac.resume();return}try{ac=new(window.AudioContext||window.webkitAudioContext)();sfx=engineAudio(ac);sfx.use(cur.info.id,cur.info.motor);ac.resume()}catch(e){console.error(e)}}
@@ -693,7 +732,7 @@ const V=new T.Vector3(),proj=p=>{V.copy(p).project(cam);return[(V.x+1)/2*W,(1-V.
 /* ---------- frame ---------- */
 const setText=(el,v)=>{v=String(v);if(el.textContent!==v)el.textContent=v};
 const pose=K(.3,.2,14,0,.6,0),camPos=new T.Vector3(8,3,8),camTgt=new T.Vector3(),want=new T.Vector3(),wantT=new T.Vector3();
-let last=performance.now(),lastY=scrollY,wheelA=0,dist=0,crank=0,scan=-2.8,kmhNow=0,born=0,spent=0,count=0,quick=0,driveW=0,lastFire=-1,shown=-1;
+let geared=0,last=performance.now(),lastY=scrollY,wheelA=0,dist=0,crank=0,scan=-2.8,kmhNow=0,born=0,spent=0,count=0,quick=0,driveW=0,lastFire=-1,shown=-1;
 cam.layers.enable(1);
 function frame(now){
   const raw=Math.min(.1,(now-last)/1000);last=now;born+=raw;const y=scrollY,k=reduce?1:1-Math.exp(-raw*8),dy=y-lastY;lastY=y;
@@ -717,6 +756,10 @@ function frame(now){
   startB.firstChild.style.transform=`scaleX(${running?0:charge})`;
   const target=!running?(holding?250+charge*200:0):holding?7400:in_(5)?1100+Math.abs(car2.u%7.4)*850+Math.abs(car2.u)*40:in_(2)?1200+(kmhNow%75)*70+kmhNow*6:900;
   rpm+=(target-rpm)*(1-Math.exp(-raw*(holding?2.2:4)));kick*=Math.exp(-raw*3);
+  /* held flat out it bounces off the limiter */
+  if(running&&holding){if(rpm>6800)rpm+=raw*3800;if(rpm>7300){rpm=6850;if(sfx)sfx.limit()}}
+  {const g=in_(2)?Math.floor(kmhNow/75):in_(5)&&driving?Math.floor(Math.abs(car2.u)/7.4):0;
+    if(g>geared&&running&&!holding){if(sfx&&!muted)sfx.shift();rpm=Math.max(900,rpm*.68)}geared=g}
   if(sfx){const thr=holding&&running?1:kick>.3?.8:driving?(keys.g?1:.12):i===2?clamp((goal-kmhNow)/40+pace*.35):.15;sfx.set(Math.max(500,rpm),thr,!muted&&running&&!document.hidden)}
   if(i===0){setText($('#rpm'),Math.round(rpm/10)*10);$('#rpmbar').style.clipPath=`inset(0 ${100-clamp(rpm/8000)*100}% 0 0)`}
 
