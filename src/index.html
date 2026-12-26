@@ -298,6 +298,10 @@ const MAT={paint,
   full_black:M({color:0x050506,metalness:.2,roughness:.8}),
   rubber:M({color:0x0c0c0e,roughness:.85}),
   'Material.001':M({color:0xffb400,metalness:.3,roughness:.4})};
+/* by default a see-through surface fades its own reflections along with its tint; real glass does not */
+const shine=m=>{m.blending=T.CustomBlending;m.blendSrc=T.OneFactor;m.blendDst=T.OneMinusSrcAlphaFactor;m.depthWrite=false;m.envMapIntensity=1.25;return m};
+shine(MAT.window);shine(MAT.glass);shine(MAT.lights);
+MAT.silver.envMapIntensity=1.2;paint.envMapIntensity=1.15;
 const scanB=new T.Plane(new T.Vector3(-1,0,0),-2.8);
 const ghost=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,clipping:true,side:T.DoubleSide,clippingPlanes:[scanB],
  vertexShader:`#include <clipping_planes_pars_vertex>
@@ -337,9 +341,14 @@ function otherMats(data,lamps_){
   const list=data.mats.map(d=>{
     if(d.role==='paint'){return paint}
     if(d.role==='accent')return M({color:0xffc400,metalness:.5,roughness:.3});
-    if(d.role==='glass')return M({color:0x0b1016,metalness:.7,roughness:.06,transparent:true,opacity:.55,depthWrite:false});
-    if(d.role==='front'||d.role==='rear'){const m=M({color:d.role==='front'?0xdfe6f2:0x5a0508,metalness:.6,roughness:.15,emissive:d.role==='front'?0xdfeaff:0xff1208,emissiveIntensity:0});lamps_.push({m,rear:d.role==='rear'});return m}
+    if(d.role==='glass')return shine(M({color:0x070b10,metalness:.5,roughness:.03,transparent:true,opacity:.55}));
+    if(d.role==='front'||d.role==='rear'){const m=M({color:d.role==='front'?0xdfe6f2:0x6a0508,metalness:d.role==='front'?.9:.3,roughness:.08,clearcoat:1,clearcoatRoughness:.02,emissive:d.role==='front'?0xdfeaff:0xff1208,emissiveIntensity:0},T.MeshPhysicalMaterial);lamps_.push({m,rear:d.role==='rear'});return m}
     const c=new T.Color().setRGB(...d.c);if(d.inside)c.multiplyScalar(.6);
+    if(!d.inside){const n=d.name;
+      if(/tire|tyre|pneu|gomm|rubber/i.test(n))return M({color:0x0a0a0b,metalness:0,roughness:.88,envMapIntensity:.35});
+      if(/carbon|crbn/i.test(n))return M({color:0x15171b,metalness:.35,roughness:.42,clearcoat:1,clearcoatRoughness:.06},T.MeshPhysicalMaterial);
+      if(/chrome/i.test(n)&&c.r>.2)return M({color:c,metalness:1,roughness:.08,envMapIntensity:1.3});
+      if(/rim|jante|wheel/i.test(n))return M({color:c,metalness:.95,roughness:.24,envMapIntensity:1.2})}
     return M({color:c,metalness:d.mt,roughness:d.rg})});
   return m=>list[m.mat]}
 
@@ -431,6 +440,11 @@ const floor=new T.Mesh(new T.PlaneGeometry(400,400),new T.ShaderMaterial({transp
 floor.rotation.x=-HP;scene.add(floor);
 const shadow=new T.Mesh(new T.PlaneGeometry(6.4,3),new T.MeshBasicMaterial({map:radial([[0,'rgba(0,0,0,.9)'],[.55,'rgba(0,0,0,.65)'],[1,'rgba(0,0,0,0)']],256),transparent:true,depthWrite:false}));
 shadow.rotation.x=-HP;shadow.position.y=.004;scene.add(shadow);
+const spill=(rgb,w,h)=>new T.Mesh(new T.PlaneGeometry(w,h).rotateX(-HP),new T.MeshBasicMaterial({map:radial([[0,`rgba(${rgb},.85)`],[.45,`rgba(${rgb},.3)`],[1,`rgba(${rgb},0)`]],256),transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0}));
+const beams=[-1,1].map(()=>spill('190,212,255',4.6,1.7)),wash=spill('255,30,16',2.6,3),throws=new T.Group();
+beams.forEach(b=>{b.position.y=.008;throws.add(b)});wash.position.y=.007;throws.add(wash);scene.add(throws);
+const glow=new T.SpriteMaterial({map:radial([[0,'rgba(255,190,170,1)'],[.18,'rgba(255,40,20,.55)'],[1,'rgba(255,20,10,0)']]),transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0});
+const tails=[-1,1].map(()=>{const g=new T.Sprite(glow);g.scale.setScalar(.55);body.add(g);return g});
 
 /* ---------- one studio: a honeycomb of light tubes, softboxes, standing lamps ---------- */
 scene.fog=new T.Fog(0x0a0d14,45,110);
@@ -464,7 +478,7 @@ for(let q=0;q<10;q++){const g=new T.Group(),top_=new T.Mesh(new T.BoxGeometry(.1
 {const sc=new T.Scene();sc.background=new T.Color(0x0b0e15);const copy=studio.clone(true);sc.add(copy);
   copy.traverse(o=>{if(o.isMesh&&o.material.isMeshBasicMaterial){const l=lamps.find(l=>l.m===o.material);o.material=new T.MeshBasicMaterial({color:l.c.clone().multiplyScalar(l.group===0?3.4:2.4),side:T.DoubleSide})}});
   const bar=(w,h,x,y,z,i,c=0xffffff)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,1,0);sc.add(m)};
-  bar(14,3,0,8,0,1.6);bar(20,1,0,2.4,-11,2);bar(20,.6,0,1.7,11,1.4);
+  bar(14,3,0,8,0,1.6);bar(16,.22,0,4.2,-10,3.2);bar(16,.16,0,3.4,10,2.6);bar(20,1,0,2.4,-11,2);bar(20,.6,0,1.7,11,1.4);
   const pm=new T.PMREMGenerator(R);scene.environment=pm.fromScene(sc,.015,.1,100,{}).texture;pm.dispose()}
 
 /* ---------- cones and skid marks for the drive ---------- */
@@ -488,19 +502,19 @@ let tall=false;
 /* one moment per car: its own words, camera move, studio light and two pointers.
    tag = [x as part of half length, y as part of height, z as part of half width, label, from, to, label offset x, y] */
 const SIG=[
- {word:'Tail',head:'Engine out\nthe back.',text:'The flat-six sits behind the rear wheels, so the weight presses on the tyres that drive.',tint:0xff5a4a,
+ {word:'Tail',tail:[0.55, 0.62],head:'Engine out\nthe back.',text:'The flat-six sits behind the rear wheels, so the weight presses on the tyres that drive.',tint:0xff5a4a,
   wide:[K(2.2,.12,7.4,-1,.7,0,.14,-.02),K(2.7,.42,5.8,-1.7,.85,0,.12,-.04),K(3.1,.14,7.2,-1.5,.72,0,.08,-.08)],
   tall:[K(2.2,.14,9,-.8,.6,0,0,.08),K(2.7,.42,7.6,-1.5,.8,0,0,.08),K(3.1,.15,7.4,-1.6,.7,0,0,.08)],
   tags:[[-.86,.7,.0,'Engine under this lid',.22,.72],[-.98,.55,.6,'Slim tail lights',.62,1]]},
- {word:'Wing',head:'The wing is part\nof the body.',text:'The rear wing rises out of the bodywork and runs the full width of the tail.',tint:0xffa347,
+ {word:'Wing',tail:[0.55, 0.68],head:'The wing is part\nof the body.',text:'The rear wing rises out of the bodywork and runs the full width of the tail.',tint:0xffa347,
   wide:[K(2.0,.04,7.6,-1.2,.6,0,.14,-.02),K(2.55,.3,6,-1.8,.9,0,.12,-.04),K(3.1,.12,6.8,-1.8,.8,0,.08,-.08)],
   tall:[K(2.0,.05,8.4,-1,.55,0,0,.08),K(2.55,.32,8,-1.7,.8,0,0,.08),K(3.1,.14,7.4,-1.8,.75,0,0,.08)],
   tags:[[-.97,1.02,.55,'Fixed rear wing',.2,.75],[-1,.34,0,'Three exhausts in the middle',.68,1]]},
- {word:'Nose',head:'The nose arrives\nfirst.',text:'Two tall openings run from the bonnet almost down to the road, feeding air to the engine and brakes.',tint:0x58b4ff,
+ {word:'Nose',tail:[0.6, 0.62],head:'The nose arrives\nfirst.',text:'Two tall openings run from the bonnet almost down to the road, feeding air to the engine and brakes.',tint:0x58b4ff,
   wide:[K(.85,.02,7,1.5,.55,0,.16,-.02),K(.12,.04,6.2,2,.6,0,.14,-.06),K(-.55,.2,6.8,1.6,.6,0,.14,-.04)],
   tall:[K(.85,.04,9,1.2,.55,0,0,.08),K(.12,.06,7.6,2,.55,0,0,.08),K(-.55,.22,8.6,1.4,.6,0,0,.08)],
   tags:[[1,.45,.14,'Tall twin grille',.2,.8],[.98,.13,-.62,'Front splitter',.5,.95]]},
- {word:'Rear',head:'Under the\ntail.',text:'A deep diffuser and a set of fins take up the lower half of the back.',tint:0xffd23f,
+ {word:'Rear',tail:[0.6, 0.62],head:'Under the\ntail.',text:'A deep diffuser and a set of fins take up the lower half of the back.',tint:0xffd23f,
   wide:[K(3.14,.01,6,-2,.55,0,.1,-.06),K(2.65,.1,6.2,-1.9,.6,0,.13,-.04),K(2.25,.34,7.6,-1.2,.7,0,.14,-.02)],
   tall:[K(3.14,.02,7.6,-2,.55,0,0,.08),K(2.65,.12,8,-1.8,.6,0,0,.08),K(2.25,.36,9.4,-1,.65,0,0,.08)],
   tags:[[-.99,.2,.4,'Rear diffuser',.05,.6],[-1,.45,0,'Exhausts in the centre',.3,.72]]}];
@@ -780,6 +794,12 @@ function frame(now){
   const shake=reduce?0:(running?.0016+rpm/7400*.004+kick*.012:charge*.006);
   body.position.y=Math.sin(now*.09)*shake+Math.sin(now*.021)*pace*.006;body.rotation.x=Math.sin(now*.047)*shake*.5;
   shadow.position.set(car2.x,.004,car2.z);shadow.rotation.z=car2.h;
+  {const d=cur.info,L=d.len*.0010465/2,Wd=d.wid*.0010465/2,h=cur.head,[ty,tz]=SIG[at].tail,on=running&&i!==3&&i!==4?1:0,brake=in_(5)&&keys.b?1:0,back=-(cam.position.x-car2.x)*Math.cos(car2.h)+(cam.position.z-car2.z)*Math.sin(car2.h);
+    throws.position.set(car2.x,0,car2.z);throws.rotation.y=car2.h;
+    beams.forEach((b,n)=>{b.position.x=L+1.9;b.position.z=(n?1:-1)*(h?Math.abs(h[2]):Wd*.65);b.material.opacity+=(on*.3-b.material.opacity)*k});
+    wash.position.x=-L-.7;wash.material.opacity+=(on*(.2+brake*.4)-wash.material.opacity)*k;
+    tails.forEach((g,n)=>{g.position.set(-L*.985,ty*parseInt(d.height.replace(',',''),10)*.0010465,(n?1:-1)*tz*Wd)});
+    glow.opacity+=((on*(.45+brake*.5)*clamp(back/3))-glow.opacity)*k}
 
   /* lights */
   const lit=running?1:0;flare.opacity+=((lit*(j===3||j===4?.15:.6))-flare.opacity)*k;
@@ -836,7 +856,7 @@ function frame(now){
 
   /* two passes: mirrored for the reflection, then the floor and the real scene */
   R.clear();
-  if(reflect){world.scale.y=-1;floor.visible=false;const s=shadow.visible;shadow.visible=false;ring.visible=false;cam.layers.set(0);R.render(scene,cam);cam.layers.enable(1);R.clearDepth();world.scale.y=1;floor.visible=true;shadow.visible=s;ring.visible=xr&&scan<2.6}
+  if(reflect){world.scale.y=-1;floor.visible=false;const s=shadow.visible;shadow.visible=false;throws.visible=false;ring.visible=false;cam.layers.set(0);R.render(scene,cam);cam.layers.enable(1);R.clearDepth();world.scale.y=1;floor.visible=true;shadow.visible=s;throws.visible=true;ring.visible=xr&&scan<2.6}
   R.render(scene,cam);
   requestAnimationFrame(frame);
 }
