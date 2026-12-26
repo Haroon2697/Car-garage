@@ -48,15 +48,10 @@ p{margin:0;max-width:42ch}
 #pad div{display:flex;gap:10px}
 #pad button{width:72px;height:66px;padding:0;touch-action:none;background:#0b0d12aa}
 body.driving #pad{display:flex}
-body.driving #rail,body.driving .cap p,body.driving .cap h2{display:none}
+body.driving .cap p,body.driving .cap h2{display:none}
 body.driving .cap .row{margin-top:8px}
 body.driving .cap{bottom:auto;top:72px}
 body.driving .tach{bottom:auto;top:72px}
-#rail{position:fixed;z-index:4;left:max(20px,5vw);right:max(20px,5vw);bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;gap:6px}
-#rail button{flex:1;min-width:0;background:none;border:0;border-radius:0;padding:14px 0 0;text-align:left;font-size:13px;position:relative;color:#fff9}
-#rail button::before,#rail i{content:"";position:absolute;left:0;top:0;height:3px;width:100%;background:#ffffff2e}
-#rail i{background:#fff;transform-origin:left;transform:scaleX(0);z-index:1}
-#rail button[aria-current=true]{color:#fff}
 .garage{gap:8px;flex-wrap:wrap}.garage button{padding:9px 13px;font-size:13px}.garage button[aria-pressed=true]{background:var(--ink);color:#0b0d12;border-color:var(--ink)}
 #order{flex-wrap:wrap}
 .sw button{width:46px;height:46px;border-radius:50%;padding:0;background:var(--c);border:2px solid #ffffff55}
@@ -69,20 +64,129 @@ small{display:block;margin-top:22px;font-size:12px;line-height:1.6;opacity:.75}s
  .cap{left:20px;bottom:74px}
  .tach{top:66px;bottom:auto;right:20px}
  .order b{width:34px;height:38px;font-size:17px}
- #rail{gap:4px}#rail button{font-size:0;padding-top:8px;height:22px}#rail button[aria-current=true]{font-size:12px;white-space:nowrap}
  small{font-size:11px}
- #ignite .tach{top:auto;bottom:74px}#ignite .tach .bar{display:none}#ignite .tach b{font-size:34px}
+ #ignite .tach .bar{display:none}#ignite .tach b{font-size:34px}
 }
+/* ---------- navbar: a gear shifter and a row of shift lights ---------- */
+header{display:grid;grid-template-columns:1fr auto 1fr;top:calc(env(safe-area-inset-top,0px) + 6px)}
+header b{justify-self:start;white-space:nowrap}header b em{font-style:italic;opacity:.6;font-weight:600}
+#mute{justify-self:end}
+#shift{display:flex;align-items:center;gap:12px;padding:5px 18px 5px 6px;border-radius:40px;background:#0b0d12cc;min-width:196px;text-align:left}
+#shift i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--hot);font:italic 900 21px var(--f);flex:none;font-style:italic}
+#shift svg{width:34px;height:26px;flex:none;overflow:visible;margin-left:auto}
+#shift svg path{fill:none;stroke:#ffffff66;stroke-width:5;stroke-linecap:round}
+#shift svg circle{fill:#fff;transition:cx .35s cubic-bezier(.3,1.4,.5,1),cy .35s cubic-bezier(.3,1.4,.5,1)}
+#shift span{overflow:hidden;height:22px;display:block;font-size:15px}
+#shift span b{display:block;font:700 15px/22px var(--f);justify-self:auto}
+#shift span b.in{animation:gearname .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes gearname{from{transform:translateY(100%)}}
+#gate{position:fixed;z-index:6;left:50%;top:calc(env(safe-area-inset-top,0px) + 72px);width:min(400px,calc(100vw - 24px));translate:-50% 0;background:linear-gradient(160deg,#171b26f7,#080a0ff7);border:1px solid #ffffff2b;border-radius:22px;padding:18px;box-shadow:0 30px 80px #000c;transform-origin:50% 0;animation:drop .35s cubic-bezier(.2,.9,.25,1.15)}
+@keyframes drop{from{opacity:0;transform:translateY(-14px) scale(.92)}}
+#gate .box{position:relative;aspect-ratio:3/2.3;text-shadow:none}
+#gate svg{position:absolute;inset:0;width:100%;height:100%}
+#gate svg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#gate .slot{stroke:#000;stroke-width:20}#gate .rim{stroke:#ffffff2e;stroke-width:24}
+#gate .gear{position:absolute;translate:-50% -50%;width:88px;padding:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+#gate .gear.low{flex-direction:column-reverse}
+#gate .gear i{font:italic 900 24px/44px var(--f);width:44px;height:44px;border-radius:50%;background:#1d2230;border:1px solid #ffffff3d;transition:transform .2s,background .2s}
+#gate .gear:hover i,#gate .gear:focus-visible i{transform:scale(1.14);background:#2b3245}
+#gate .gear small{margin:0;font:700 13px var(--f);opacity:.85}
+#gate .gear[aria-current=true] i{color:transparent}
+#gate .gear[aria-current=true] small{color:#ff8a80;opacity:1}
+#knob{position:absolute;left:0;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;pointer-events:none;display:grid;place-items:center;font:italic 900 22px var(--f);background:radial-gradient(circle at 34% 28%,#fff,#aab2c0 40%,#3a404c 75%,#161a22);color:#0b0d12;box-shadow:0 8px 18px #000c,0 0 0 3px var(--hot)}
+#leds{position:fixed;z-index:5;left:0;right:0;top:env(safe-area-inset-top,0px);height:4px;display:flex;gap:3px}
+#leds i{flex:1;background:#ffffff14;transition:background .12s,box-shadow .12s}
+#leds i.on{background:var(--l);box-shadow:0 0 10px var(--l)}
+#leds.limit i.on{animation:limit .16s steps(1) infinite}
+@keyframes limit{50%{background:#fff}}
+
+/* ---------- big words that travel behind the car ---------- */
+#words{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#words b{position:absolute;left:0;top:16vh;white-space:nowrap;font:italic 900 clamp(120px,23vw,400px)/1 var(--f);font-stretch:125%;text-transform:uppercase;letter-spacing:-.03em;color:#ffffff12;-webkit-text-stroke:1.5px #ffffff26;opacity:0;will-change:transform,opacity}
+
+/* ---------- one left edge and one baseline for every chapter ---------- */
+.cap{bottom:calc(48px + env(safe-area-inset-bottom,0px));width:min(470px,calc(100% - 40px));max-width:none}
+.tach{bottom:calc(48px + env(safe-area-inset-bottom,0px))}
+#ignite .tach .bar{margin-bottom:0}
+h1,h2{text-wrap:initial}
+h1{font-size:clamp(34px,4vw,62px)}
+h2{white-space:pre-line}
+.cap p{max-width:40ch}
+.figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;width:min(400px,100%)}
+.figs div{border-top:1px solid #ffffff33;padding:10px 0 12px}
+.figs dd{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:clamp(25px,2.7vw,40px)}
+#order{display:grid;grid-template-columns:repeat(var(--cols,6),38px);gap:6px}
+#finish .cap{width:min(470px,calc(100% - 40px))}
+#finish .row{margin-top:16px}
+
+/* ---------- headlines arrive letter by letter ---------- */
+.w{display:inline-block;white-space:nowrap;overflow:hidden;vertical-align:top;padding:0 .12em .08em .02em;margin:0 -.12em -.08em -.02em}
+.l{display:inline-block}
+.go .l{animation:rise .75s cubic-bezier(.16,.9,.25,1) both;animation-delay:calc(var(--n)*26ms)}
+@keyframes rise{from{transform:translate(.35em,110%) skewX(-24deg)}}
+.cap h1::after,.cap h2::after{content:"";display:block;width:74px;height:5px;margin-top:14px;background:var(--hot);transform:skewX(-30deg);transform-origin:left}
+.cap .go::after{animation:dash .7s .25s cubic-bezier(.16,.9,.25,1) both}
+@keyframes dash{from{transform:skewX(-30deg) scaleX(0)}}
+.cap.play>:not(h1):not(h2){animation:lift .65s cubic-bezier(.16,.9,.25,1) both}
+.cap.play>:nth-child(2){animation-delay:.18s}.cap.play>:nth-child(3){animation-delay:.28s}.cap.play>:nth-child(4){animation-delay:.38s}.cap.play>:nth-child(5){animation-delay:.46s}
+@keyframes lift{from{opacity:0;transform:translateY(22px)}}
+
+/* ---------- footer ---------- */
+footer{position:relative;z-index:3;background:#050608;overflow:hidden;border-top:3px solid var(--hot);padding-bottom:env(safe-area-inset-bottom,0px)}
+.band{display:flex;white-space:nowrap;background:var(--hot);color:#14060a;font:italic 900 clamp(26px,4.4vw,58px)/1.5 var(--f);font-stretch:125%;text-transform:uppercase}
+.band span{flex:none;padding-right:.6em;animation:roll 22s linear infinite}
+.band span::after{content:""}
+@keyframes roll{to{transform:translateX(-100%)}}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(20px,5vw)}
+footer h2{margin:clamp(56px,9vw,120px) 0 28px;font-size:clamp(38px,6vw,92px)}
+.line{border-bottom:1px solid #ffffff24}
+.line button{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,2.3fr) repeat(3,minmax(0,1fr));gap:16px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid #ffffff24;border-radius:0;background:none;padding:clamp(18px,2.6vw,34px) 14px;transition:padding .35s cubic-bezier(.16,.9,.25,1)}
+.line button::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,var(--c) 0 64%,transparent 100%);transform:translateX(-102%);transition:transform .5s cubic-bezier(.16,.9,.25,1);z-index:-1}
+.line button:hover,.line button:focus-visible{background:none;padding-left:34px}
+.line button:hover::before,.line button:focus-visible::before,.line button[aria-pressed=true]::before{transform:none}
+.line button[aria-pressed=true]{background:none;color:var(--ink)}
+.line strong{font:italic 900 clamp(30px,4.4vw,66px)/1 var(--f);font-stretch:115%;text-transform:uppercase}
+.line span{font:800 clamp(18px,2vw,28px)/1.2 var(--f)}
+.line span small{margin:0;font:600 13px var(--f);opacity:.7}
+.ends{display:flex;flex-wrap:wrap;gap:12px;margin:40px 0 8px}
+.ends button,.ends a{font:700 15px var(--f);padding:13px 22px;border:1px solid #ffffff55;border-radius:4px;color:var(--ink);text-decoration:none;background:none}
+.ends a:hover{border-color:#fff;background:#ffffff1f}
+.fine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 40px;margin-top:48px;font-size:13px;line-height:1.6;color:#fff9}
+.fine p{max-width:none}.fine a{color:inherit}
+.mark{display:flex;justify-content:center;white-space:nowrap;margin-top:40px;font:italic 900 11.2vw/.82 var(--f);font-stretch:125%;text-transform:uppercase;letter-spacing:-.03em;overflow:hidden;padding-top:.06em;user-select:none}
+.mark i{display:inline-block;transform:translateY(105%);transition:transform .9s cubic-bezier(.16,.9,.25,1);transition-delay:calc(var(--n)*55ms);padding:0 .02em}
+.mark.up i{transform:none}
+
+header{transition:background .25s}
+body.atfoot header{background:#050608f2;box-shadow:0 -8px 0 #050608f2;border-bottom:1px solid #ffffff1f;padding-block:8px}
+body.driving #words,body.driving #shift{display:none}
+@media(max-width:800px){
+ header{gap:8px;grid-template-columns:1fr auto 1fr;padding-inline:14px}
+ header b{font-size:17px}header b em{display:none}
+ header button#mute{padding:10px 11px;font-size:13px}
+ #shift{min-width:0;gap:8px;padding-right:14px}#shift svg{display:none}#shift i{width:34px;height:34px;font-size:18px}
+ .cap{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+ #ignite .tach{top:66px;bottom:auto}
+ #ignite .cap{padding:0}
+ #order{grid-template-columns:repeat(var(--cols,6),34px)}
+ #words b{top:13vh;font-size:44vw}
+ .line button{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.line strong{grid-column:1/-1}
+ .fine{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){.go .l,.cap .go::after,.cap.play>*,.band span,#gate{animation:none!important}.mark i{transform:none;transition:none}}
 </style>
 
 <div id="sky" aria-hidden="true"></div>
+<div id="words" aria-hidden="true"></div>
 <canvas id="gl" role="img" aria-label="Three dimensional Porsche 911 Carrera 4S in a dark studio"></canvas>
-<header><b>911 fan project</b><button type="button" id="mute" aria-pressed="false">Sound off</button></header>
+<div id="leds" aria-hidden="true"></div>
+<header><b>911 <em>fan project</em></b><button type="button" id="shift" aria-expanded="false" aria-controls="gate" aria-label="Chapters"><i>N</i><span></span><svg viewBox="30 20 240 190" aria-hidden="true"><path d="M50 40V190M150 40V190M250 40V190M50 115H250"/><circle cx="150" cy="115" r="30"/></svg></button><button type="button" id="mute" aria-pressed="false">Sound off</button></header>
+<div id="gate" role="dialog" aria-label="Choose a chapter" hidden><div class="box"><svg viewBox="0 0 300 230" aria-hidden="true"></svg><div id="knob" aria-hidden="true">N</div></div></div>
 <div id="dims" aria-hidden="true"></div>
 
 <main>
 <section id="ignite" data-name="Start" style="--h:180vh"><div class="pin">
-  <div class="cap"><h1><span class="cn">Carrera 4S</span>. Turn the key.</h1><p>An unofficial fan film you can scroll through, and then drive.</p>
+  <div class="cap"><h1><span class="cn">Carrera 4S</span>.<br>Turn the key.</h1><p>An unofficial fan film you can scroll through, and then drive.</p>
   <div class="row"><button type="button" id="start"><i></i>Loading</button></div>
   <div class="row garage" role="group" aria-label="Choose a car"></div></div>
   <div class="tach"><b id="rpm">0</b><span>rpm</span><div class="bar"><i id="rpmbar"></i></div></div>
@@ -111,13 +215,22 @@ small{display:block;margin-top:22px;font-size:12px;line-height:1.6;opacity:.75}s
   <div class="cap"><h2>Leave it in <span id="pname">Red</span>.</h2><p>Pick a paint and drag sideways to turn the car.</p>
   <div class="row sw" role="group" aria-label="Paint colour"></div>
   <div class="row garage" role="group" aria-label="Choose a car"></div>
-  <div class="row"><button type="button" id="top">Watch it again</button></div>
-  <small id="legal"></small></div>
+  <div class="row"><button type="button" id="top">Watch it again</button></div></div>
 </div></section>
 </main>
+<footer id="end">
+  <div class="band" id="band" aria-hidden="true"></div>
+  <div class="wrap">
+    <h2>Pick your next start.</h2>
+    <div class="line" id="line" role="group" aria-label="Choose a car"></div>
+    <div class="ends"><button type="button" id="again">Back to the start</button><a href="https://github.com/Haroon2697/Car-garage" target="_blank" rel="noopener">See the code on GitHub</a></div>
+    <div class="fine" id="fine"></div>
+  </div>
+  <div class="mark" id="mark" role="img" aria-label="Car garage"></div>
+</footer>
 
 <div id="pad" aria-label="Driving controls"><div><button type="button" data-k="l">Left</button><button type="button" data-k="r">Right</button></div><div><button type="button" data-k="b">Brake</button><button type="button" data-k="g">Go</button></div></div>
-<nav id="rail" aria-label="Chapters"></nav>
+
 
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
@@ -239,7 +352,7 @@ const FLAT=c=>c>3,HALF=(n)=>c=>c>n/2;
 const INFO=[
  {id:'911',tab:'911',name:'Carrera 4S',brand:'Porsche',owner:'Porsche AG',marks:'Porsche and 911',gen:'the 991 generation',header:'911 fan project',
   top:299,len:4491,wid:1852,wb:2450,height:'1,296 mm',power:'400 PS',sprint:['0 to 100 km/h, manual','4.5 s'],paint:0,
-  stance:['Sits low. Stands wide.'],heading:'Six, lying flat.',blurb:'3.8 litres behind the rear axle.',
+  stance:['Sits low.\nStands wide.'],heading:'Six, lying flat.',blurb:'3.8 litres behind the rear axle.',
   motor:{order:[1,6,2,4,3,5],banks:2,angle:180,at:[-1.74,.62],front:false,res:[95,330,1150],pipe:5.2,bright:1,bankB:FLAT},
   credit:['(FREE) Porsche 911 Carrera 4S','https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf','Lionsharp Studios','CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/','Simplified, front wheels straightened, badges and plates removed.']},
  {id:'f40',tab:'F40',name:'F40',brand:'Ferrari',owner:'Ferrari S.p.A.',marks:'Ferrari and F40',gen:'the F40 of 1987',header:'F40 fan project',
@@ -249,7 +362,7 @@ const INFO=[
   credit:['Ferrari f40','https://sketchfab.com/3d-models/ferrari-f40-52a66c41cfcd4f999fb1b1c49bf24d70','Black Snow','CC BY 4.0','https://creativecommons.org/licenses/by/4.0/','Simplified, recoloured, logos removed.']},
  {id:'m4',tab:'M4 CSL',name:'M4 CSL',brand:'BMW',owner:'BMW AG',marks:'BMW and M4',gen:'the G82 M4 CSL',header:'M4 CSL fan project',
   top:307,len:4794,wid:1887,wb:2857,height:'1,385 mm',power:'550 PS',sprint:['0 to 100 km/h','3.7 s'],paint:1,
-  stance:['Long nose. Short tail.'],heading:'Six, in a line.',blurb:'3.0 litres with two turbos, under the bonnet.',
+  stance:['Long nose.\nShort tail.'],heading:'Six, in a line.',blurb:'3.0 litres with two turbos, under the bonnet.',
   motor:{order:[1,5,3,6,2,4],banks:1,angle:0,at:[1.45,.55],front:true,res:[88,290,980],pipe:6,bright:.85,bankB:c=>c>3},
   credit:['BMW m4 CSL 2023','https://sketchfab.com/3d-models/bmw-m4-csl-2023-26d05968e63b4fc28205cbb9abb0ea41','Black Snow','CC BY 4.0','https://creativecommons.org/licenses/by/4.0/','Simplified, recoloured, badges removed.']},
  {id:'centenario',tab:'Centenario',name:'Centenario',brand:'Lamborghini',owner:'Automobili Lamborghini S.p.A.',marks:'Lamborghini and Centenario',gen:'the Centenario of 2016',header:'Centenario fan project',
@@ -389,8 +502,6 @@ function size(){W=innerWidth;H=canvas.clientHeight||innerHeight;tall=W<=800;cons
   anchors=secs.map(s=>[s.offsetTop,s.offsetTop+s.offsetHeight-innerHeight])}
 size();addEventListener('resize',size);new ResizeObserver(size).observe(document.body);
 
-const rail=$('#rail'),tabs=secs.map((s,i)=>{const b=document.createElement('button');b.type='button';b.append(s.dataset.name,document.createElement('i'));
-  b.onclick=()=>scrollTo({top:i?lerp(anchors[i][0],anchors[i][1],i===2||i===3?.05:.3):0,behavior:reduce?'auto':'smooth'});rail.appendChild(b);return b});
 $('#top').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 
 /* ---------- paint ---------- */
@@ -423,7 +534,7 @@ function choose(i){
   cur=next;at=i;cur.rig.visible=true;const d=cur.info,U=.0010465,h=cur.head;
   for(const{f,side}of flares){f.visible=!!h;if(h)f.position.set(h[0],h[1],side*Math.abs(h[2]))}
   document.querySelectorAll('.cn').forEach(e=>e.textContent=d.name);
-  $('header b').textContent=d.header;document.title=d.header;
+  $('header b').innerHTML=`${d.tab} <em>fan project</em>`;document.title=d.header;
   canvas.setAttribute('aria-label',`Three dimensional ${d.brand} ${d.name} in a dark studio`);
   $('#stanceh').textContent=d.stance[0];$('#topv').textContent=d.top;$('#engh').textContent=d.heading;$('#engb').textContent=d.blurb;
   const ord=$('#order');ord.textContent='';orderEls=d.motor.order.map(n=>{const b=document.createElement('b');b.textContent=n;ord.appendChild(b);return b});ord.setAttribute('aria-label','Firing order '+d.motor.order.join(' '));
@@ -432,9 +543,10 @@ function choose(i){
   const L=d.len*U/2,Wd=d.wid*U/2,B=d.wb*U/2;
   dims=[[[-L,0,Wd+.48],[L,0,Wd+.48],fmt(d.len)+' long'],[[L+.45,0,-Wd-.09],[L+.45,0,Wd+.09],fmt(d.wid)+' wide'],[[-B-.03,0,-Wd-.48],[B-.03,0,-Wd-.48],fmt(d.wb)+' wheelbase']].map(([a,b,t],k)=>{const[l,s]=dimEls[k];s.textContent=t;return[new T.Vector3(...a),new T.Vector3(...b),l,s]});
   const c=d.credit,link=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
-  $('#legal').innerHTML=`Unofficial fan project, not affiliated with or endorsed by ${d.owner}. ${d.marks} are trademarks of their owner. Figures are for ${d.gen}. 3D model adapted from ${link(c[1],c[0])} by ${c[2]}, ${link(c[4],c[3])}. ${c[5]}`;
   garages.forEach(g=>[...g.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i)));
   try{localStorage.setItem('car',i)}catch(e){}
+  ord.style.setProperty('--cols',d.motor.order.length>8?6:d.motor.order.length);
+  if(ready){[...$('#line').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));words[0].textContent=d.tab;gearShown=-1}
   if(sfx)sfx.use(d.id,d.motor);
   if(ready){pick(d.paint);kick=.8;if(running)rpm=Math.max(rpm,3200)}}
 
@@ -553,6 +665,8 @@ function frame(now){
   if(!document.hidden&&born>1.2){spent+=raw;if(++count===30){const ms=spent/30*1000;count=spent=0;
     if(ms>21){quick=0;if(sharp()>.75){scale*=ms>33?.72:.85;size()}else if(ms>33)reflect=false}
     else if(ms<17.5&&scale<1){if(++quick>=6){quick=0;scale=Math.min(1,scale*1.1);size()}}else quick=0}}
+  {const f=y>anchors[anchors.length-1][1]+innerHeight-60;document.body.classList.toggle('atfoot',f)}
+  if(y>anchors[anchors.length-1][1]+innerHeight){count=spent=0;if(gate.hidden===false)openGate(false);requestAnimationFrame(frame);return}
   /* where are we */
   let i=0;while(i<secs.length-1&&y>anchors[i+1][0]-innerHeight*.5)i++;
   let j=0;while(j<secs.length-1&&y>anchors[j+1][0])j++;
@@ -633,8 +747,7 @@ function frame(now){
 
   /* page */
   copies.forEach((c,q)=>{const top=anchors[q][0],bot=anchors[q][1],away=Math.max(top-y,y-bot,0),op=1-clamp((away/innerHeight-.1)/.3);if(c.style.opacity!==''+op)c.style.opacity=op;c.style.visibility=op?'visible':'hidden'});
-  if(shown!==i){tabs.forEach((t,q)=>t.setAttribute('aria-current',q===i));shown=i}
-  tabs.forEach((t,q)=>t.lastChild.style.transform=`scaleX(${q<i?1:q>i?0:prog(q)})`);
+  ui(i,y,prog);
   cam.updateMatrixWorld();
   const showDims=i===4?clamp(1-Math.abs(el-1.553)/.12):0;
   for(const[p,q,l,s]of dims){l.style.opacity=s.style.opacity=showDims;if(showDims){const[ax,ay]=proj(p),[bx,by]=proj(q);
@@ -647,8 +760,75 @@ function frame(now){
   R.render(scene,cam);
   requestAnimationFrame(frame);
 }
+/* ---------- navbar: the chapters are gears ---------- */
+const GEARS=['N','1','2','3','4','5','6'],SPOT=[[150,115],[50,40],[50,190],[150,40],[150,190],[250,40],[250,190]];
+const SLOTS='M50 40V190M150 40V190M250 40V190M50 115H250';
+const shiftB=$('#shift'),gate=$('#gate'),knob=$('#knob'),leds=$('#leds');
+const goTo=i=>scrollTo({top:i?lerp(anchors[i][0],anchors[i][1],i===2||i===3?.05:.3):0,behavior:reduce?'auto':'smooth'});
+gate.querySelector('svg').innerHTML=`<path class="rim" d="${SLOTS}"/><path class="slot" d="${SLOTS}"/>`;
+const gearB=secs.map((s,i)=>{const b=document.createElement('button');b.type='button';b.className='gear'+(SPOT[i][1]>115?' low':'');
+  b.style.left=SPOT[i][0]/3+'%';b.style.top=SPOT[i][1]/2.3+'%';b.innerHTML=`<i>${GEARS[i]}</i><small>${s.dataset.name}</small>`;
+  b.setAttribute('aria-label',`${s.dataset.name}, ${i?'gear '+i:'neutral'}`);
+  b.onclick=()=>{move(i);setTimeout(()=>{openGate(false);goTo(i)},reduce?0:420)};gate.querySelector('.box').insertBefore(b,knob);return b});
+let knobAt=0;
+function move(to){const a=SPOT[knobAt],b=SPOT[to],box=gate.querySelector('.box'),px=p=>`translate(${p[0]/300*box.clientWidth}px,${p[1]/230*box.clientHeight}px)`;
+  /* the lever can only travel along the slots: out to the middle lane, across, then in */
+  const path=[a,[a[0],115],[b[0],115],b].map(p=>({transform:px(p)}));knob.textContent=GEARS[to];knob.style.transform=px(b);
+  if(knobAt!==to&&!reduce)knob.animate(path,{duration:380,easing:'ease-in-out'});knobAt=to}
+function openGate(v){gate.hidden=!v;shiftB.setAttribute('aria-expanded',v);if(v){const i=knobAt;knobAt=i;move(i);gearB[i].focus({preventScroll:true})}}
+shiftB.onclick=()=>openGate(gate.hidden);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!gate.hidden){openGate(false);shiftB.focus()}});
+addEventListener('pointerdown',e=>{if(!gate.hidden&&!gate.contains(e.target)&&!shiftB.contains(e.target))openGate(false)});
+addEventListener('wheel',()=>{if(!gate.hidden)openGate(false)},{passive:true});
+for(let n=0;n<28;n++){const l=document.createElement('i');l.style.setProperty('--l',n<16?'#39e27a':n<23?'#ffc21a':'#ff3b30');leds.appendChild(l)}
+let lit_=-1;
+
+/* ---------- words behind the car, headline motion ---------- */
+const WORDS=['','Stance','Flat out','Engine','On paper','Drive','Paint'];
+const words=secs.map(()=>{const b=document.createElement('b');$('#words').appendChild(b);return b});
+function split(h){
+  h.setAttribute('aria-label',h.textContent);let n=0;
+  const walk=node=>{for(const c of[...node.childNodes]){
+    if(c.nodeType===1){if(c.classList.contains('w'))c.replaceWith(c.textContent);else if(c.tagName!=='BR')walk(c)}}
+    node.normalize();
+    for(const c of[...node.childNodes])if(c.nodeType===3){const f=document.createDocumentFragment();
+      for(const part of c.textContent.split(/(\s+)/)){if(!part)continue;if(!part.trim()){f.append(part);continue}
+        const w=document.createElement('span');w.className='w';w.setAttribute('aria-hidden','true');
+        for(const ch of part){const l=document.createElement('span');l.className='l';l.textContent=ch;l.style.setProperty('--n',n++);w.appendChild(l)}f.appendChild(w)}
+      c.replaceWith(f)}};
+  walk(h)}
+function play(i){
+  const cap=copies[i],h=cap.querySelector('h1,h2');split(h);
+  h.classList.remove('go');cap.classList.remove('play');void cap.offsetWidth;h.classList.add('go');cap.classList.add('play');
+  if(secs[i].id==='plan')for(const dd of cap.querySelectorAll('dd')){const full=dd.dataset.v||(dd.dataset.v=dd.textContent),m=full.match(/^([\d,.]+)(.*)$/);
+    if(!m||reduce)continue;const end=+m[1].replace(/,/g,''),dec=(m[1].split('.')[1]||'').length,t0=performance.now();
+    const tick=t=>{const q=clamp((t-t0)/900),v=end*(1-Math.pow(1-q,3));dd.textContent=q<1?v.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec})+m[2]:full;if(q<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}}
+let gearShown=-1;
+function ui(i,y,prog){
+  if(i!==gearShown){gearShown=i;$('#shift i').textContent=GEARS[i];const s=$('#shift span');s.innerHTML=`<b class="in">${secs[i].dataset.name}</b>`;
+    const d=$('#shift circle');d.setAttribute('cx',SPOT[i][0]);d.setAttribute('cy',SPOT[i][1]);
+    gearB.forEach((b,q)=>b.setAttribute('aria-current',q===i));if(gate.hidden)knobAt=i;play(i)}
+  const total=anchors[anchors.length-1][1],on=Math.round(clamp(y/total)*28);
+  if(on!==lit_){lit_=on;[...leds.children].forEach((l,n)=>l.classList.toggle('on',n<on));leds.classList.toggle('limit',on>=28&&y<total+innerHeight*.3)}
+  words.forEach((w,q)=>{const top=anchors[q][0],bot=anchors[q][1],away=Math.max(top-y,y-bot,0),op=q===3?0:clamp(1-away/(innerHeight*.45));
+    if(w._o!==op){w._o=op;w.style.opacity=op}
+    if(op){const t=clamp((y-top+innerHeight*.5)/(bot-top+innerHeight)),ww=w.offsetWidth;
+      w.style.transform=`translate3d(${reduce?(innerWidth-ww)/2:lerp(innerWidth*.45,innerWidth*.55-ww,t)}px,0,0)`}})}
+
+/* ---------- footer ---------- */
+const TINT=['#8e0d18','#a5120c','#4a5262','#8a6a00'];
+$('#band').innerHTML=`<span>${INFO.map(c=>c.brand+' '+c.name).join(' / ')} /</span>`.repeat(2);
+INFO.forEach((c,n)=>{const b=document.createElement('button');b.type='button';b.style.setProperty('--c',TINT[n]);
+  b.innerHTML=`<strong>${c.tab}</strong><span>${c.power}<br><small>power</small></span><span>${c.sprint[1]}<br><small>0 to 100 km/h</small></span><span>${c.top} km/h<br><small>top speed</small></span>`;
+  b.onclick=()=>{choose(n);scrollTo({top:0,behavior:reduce?'auto':'smooth'})};$('#line').appendChild(b)});
+{const link=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  $('#fine').innerHTML=INFO.map(c=>{const d=c.credit;return`<p><b>${c.brand} ${c.name}.</b> 3D model adapted from ${link(d[1],d[0])} by ${d[2]}, ${link(d[4],d[3])}. ${d[5]}</p>`}).join('')+
+  '<p>Unofficial fan project, not affiliated with or endorsed by any car maker. Names and marks belong to their owners.</p><p>Engine sounds are generated in your browser and the engines seen in x-ray are illustrations.</p>'}
+const mark=$('#mark');mark.innerHTML=[...'Car garage'].map((c,n)=>`<i style="--n:${n}">${c===' '?'&nbsp;':c}</i>`).join('');
+new IntersectionObserver(e=>mark.classList.toggle('up',e[0].isIntersecting),{threshold:.2}).observe(mark);
+$('#again').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 let firstCar=0;try{firstCar=+localStorage.getItem('car')||0}catch(e){}
-choose(0);ready=true;pick(first%PAINTS.length);if(firstCar>0&&firstCar<INFO.length)choose(firstCar);
+choose(0);ready=true;words.forEach((w,q)=>w.textContent=WORDS[q]||cur.info.tab);[...$('#line').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===0));pick(first%PAINTS.length);if(firstCar>0&&firstCar<INFO.length)choose(firstCar);
 {const idle=window.requestIdleCallback||(f=>setTimeout(f,300));
   const warm=()=>{const i=INFO.findIndex((c,n)=>!built[n]);if(i<0)return;
     if(driving||holding||Math.abs(scrollY-lastY)>1){setTimeout(warm,800);return}
