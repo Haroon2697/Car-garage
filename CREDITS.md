@@ -9,6 +9,10 @@ The converted models in `src/*.bin` stay under the licence of their source.
 - **BMW M4 CSL:** adapted from [BMW m4 CSL 2023](https://sketchfab.com/3d-models/bmw-m4-csl-2023-26d05968e63b4fc28205cbb9abb0ea41) by Black Snow, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Simplified, recoloured, badges removed.
 - **Lamborghini Centenario:** adapted from [Lamborghini Centenario LP-770 Interior SDC](https://sketchfab.com/3d-models/lamborghini-centenario-lp-770-interior-sdc-d679af35b5694301a185c7454a700c73) by SDC PERFORMANCE, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Simplified, recoloured, front wheels straightened, logos removed.
 
+## Share image
+
+`share.jpg` is made from renders of the four models above, so their credits apply to it.
+
 ## Code
 
 - [three.js](https://threejs.org), MIT (`vendor/LICENSE-three.txt`)

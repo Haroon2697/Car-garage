@@ -170,6 +170,10 @@ header{transition:background .25s}
 body.atfoot header{background:#050608f2;box-shadow:0 -8px 0 #050608f2;border-bottom:1px solid #ffffff1f;padding-block:8px}
 button[aria-busy=true]{position:relative;overflow:hidden;cursor:progress}
 button[aria-busy=true]::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:40%;background:var(--hot);animation:fetch .9s linear infinite}
+button[aria-busy=true][style*="--p"]::after{width:calc(var(--p)*100%);animation:none;transition:width .2s}
+#boot{position:fixed;z-index:9;left:0;right:0;bottom:0;height:4px;background:#ffffff1f;transition:opacity .4s .2s}
+#boot i{display:block;height:100%;background:var(--hot);transform-origin:0 50%;transform:scaleX(0);transition:transform .2s}
+#boot.done{opacity:0;pointer-events:none}
 @keyframes fetch{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
 body.driving #words,body.driving #shift{display:none}
 @media(max-width:800px){
@@ -568,6 +572,9 @@ const fetching={};
 const carData=id=>{const el=document.getElementById('car-'+id);return el?JSON.parse(el.textContent):window.CARDATA&&window.CARDATA[id]};
 function fetchCar(id){
   if(window.CARDATA&&window.CARDATA[id])return Promise.resolve();
+  const show=p=>{for(const b of carButtons(INFO.findIndex(c=>c.id===id)))b.style.setProperty('--p',p.toFixed(3))};
+  /* on the website the loader reports how far the download is; otherwise a plain script tag does it */
+  if(window.BOOT)return fetching[id]??=window.BOOT.car(id,show).catch(e=>{delete fetching[id];throw e});
   return fetching[id]??=new Promise((ok,no)=>{const t=document.createElement('script');t.src=`cars/${id}.js`;t.onload=ok;
     t.onerror=()=>{delete fetching[id];t.remove();no(new Error('cars/'+id+'.js did not load'))};document.head.appendChild(t)})}
 let wanted=0;
@@ -598,7 +605,7 @@ function choose(i){
   cur=next;at=i;cur.rig.visible=true;const d=cur.info,U=.0010465,h=cur.head;
   for(const{f,side}of flares){f.visible=!!h;if(h)f.position.set(h[0],h[1],side*Math.abs(h[2]))}
   document.querySelectorAll('.cn').forEach(e=>e.textContent=d.name);
-  $('header b').innerHTML=`${d.tab} <em>fan project</em>`;document.title=d.header;
+  $('header b').innerHTML=`${d.tab} <em>fan project</em>`;document.title=`${d.tab} - Car Garage`;
   canvas.setAttribute('aria-label',`Three dimensional ${d.brand} ${d.name} in a dark studio`);
   $('#stanceh').textContent=SIG[i].head;$('#stancep').textContent=SIG[i].text;TINTC.setHex(SIG[i].tint);$('#topv').textContent=d.top;$('#engh').textContent=d.heading;$('#engb').textContent=d.blurb;
   const ord=$('#order');ord.textContent='';orderEls=d.motor.order.map(n=>{const b=document.createElement('b');b.textContent=n;ord.appendChild(b);return b});ord.setAttribute('aria-label','Firing order '+d.motor.order.join(' '));
