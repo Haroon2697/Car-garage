@@ -98,7 +98,7 @@ for car, data in cars.items():
 downloads = {'three': 'vendor/three.min.js', '911': 'cars/911.js', **{c: f'cars/{c}.js' for c in OTHER_CARS}}
 table = {name: [f'{path}?v={stamp((ROOT / path).read_bytes())}', (ROOT / path).stat().st_size]
          for name, path in downloads.items()}
-loader = (SRC / 'loader.js').read_text().replace('/*FILES*/', json.dumps(table, separators=(',', ':')))
+loader = (SRC / 'loader.js').read_text().replace('FILE_TABLE', json.dumps(table, separators=(',', ':')))
 web_scripts = '\n'.join([script(fflate), decode, f'<script type="text/app" id="app">{app}</script>'])
 web = ('<div id="boot" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div>\n'
        '<script>window.SPLIT=true</script>\n'
