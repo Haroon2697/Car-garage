@@ -55,6 +55,10 @@ p{margin:0;max-width:42ch}
 #stick{position:relative;width:168px;height:66px;border-radius:33px;background:#0b0d12aa;border:1px solid #ffffff3d;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 #stick i{position:absolute;left:50%;top:6px;width:52px;height:52px;margin-left:-26px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff,#aab2c0 45%,#3a404c 85%);transform:translateX(calc(var(--x,0)*52px))}
 #tilt{display:none}body.driving #tilt:not([hidden]){display:inline-block}#tilt[aria-pressed=true]{background:var(--ink);color:#0b0d12}
+#lap{display:none;flex-basis:100%;font-size:14px}body.driving #lap{display:block}#laptime:not(:empty){font:italic 800 24px var(--f);font-variant-numeric:tabular-nums;margin-right:10px}
+body.driving .cap{text-shadow:0 1px 8px #000,0 0 3px #000}
+@media(max-width:400px){#laptime:not(:empty){font-size:18px}}
+#arrow{display:none;position:fixed;z-index:4;left:50%;top:36%;width:34px;height:34px;margin-left:-17px;background:var(--hot);clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%);pointer-events:none}body.driving #arrow{display:block}
 #tiltnote{flex-basis:100%;font-size:12px}#tiltnote:empty{display:none}
 #pad button{width:72px;height:66px;padding:0;touch-action:none;background:#0b0d12aa}
 body.driving #pad{display:flex}
@@ -235,8 +239,8 @@ header button{white-space:nowrap}
   <dl class="figs" id="figs"></dl></div>
 </div></section>
 <section id="drive" data-name="Drive" style="--h:180vh"><div class="pin">
-  <div class="cap"><h2>Your turn.</h2><p>Knock down the cones. Use arrow keys or WASD, with space for the handbrake.</p>
-  <div class="row"><button type="button" id="take" aria-pressed="false">Take the wheel</button><span id="cones">0 of 30 cones</span><button type="button" id="tilt" aria-pressed="false" hidden>Tilt to steer</button><span id="tiltnote" role="status"></span></div></div>
+  <div class="cap"><h2>Your turn.</h2><p>Knock down cones or race a lap through the gates. Use arrow keys or WASD, with space for the handbrake.</p>
+  <div class="row"><button type="button" id="take" aria-pressed="false">Take the wheel</button><span id="cones">0 of 30 cones</span><span id="lap"><b id="laptime"></b><span id="lapmsg" role="status"></span></span><button type="button" id="tilt" aria-pressed="false" hidden>Tilt to steer</button><span id="tiltnote" role="status"></span></div></div>
   <div class="tach"><b id="dkmh">0</b><span>km/h</span></div>
 </div></section>
 <section id="finish" data-name="Paint" style="--h:160vh"><div class="pin">
@@ -257,6 +261,7 @@ header button{white-space:nowrap}
   <div class="mark" id="mark" role="img" aria-label="Car garage"></div>
 </footer>
 
+<div id="arrow" aria-hidden="true"></div>
 <div id="pad" aria-label="Driving controls"><div id="stick" role="slider" tabindex="0" aria-label="Steering" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i></div><div><button type="button" data-k="b">Brake</button><button type="button" data-k="g">Go</button></div></div>
 
 
@@ -732,7 +737,7 @@ startB.addEventListener('contextmenu',e=>e.preventDefault());
 /* ---------- driving ---------- */
 let driving=false;const keys={},car2={x:0,z:0,h:0,vx:0,vz:0,steer:0,u:0};
 function setDrive(v){driving=v;document.body.classList.toggle('driving',v);const b=$('#take');b.setAttribute('aria-pressed',v);b.textContent=v?'Hand it back':'Take the wheel';for(const k in keys)keys[k]=false;setStick(0);if(!v&&tilting)setTilt(false);
-  if(v){scrollTo(0,lerp(anchors[5][0],anchors[5][1],.5));car2.x=car2.z=car2.vx=car2.vz=car2.h=car2.steer=0;placeCones();skidN=0;skid.count=0;if(!running){running=true;rpm=2500;audio();label()}b.blur()}}
+  if(v){scrollTo(0,lerp(anchors[5][0],anchors[5][1],.5));car2.x=car2.z=car2.vx=car2.vz=car2.h=car2.steer=0;placeCones();resetLap();skidN=0;skid.count=0;if(!running){running=true;rpm=2500;audio();label()}b.blur()}}
 for(const t of['wheel','touchmove'])addEventListener(t,e=>{if(driving)e.preventDefault()},{passive:false});
 $('#take').onclick=()=>setDrive(!driving);
 const MAP={ArrowUp:'g',KeyW:'g',ArrowDown:'b',KeyS:'b',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',Space:'h'};
@@ -758,7 +763,7 @@ function setTilt(v){tilting=v;zero=null;tiltX=0;heard=false;setStick(0);tiltB.se
   addEventListener('deviceorientation',leaned);
   setTimeout(()=>{if(tilting&&!heard){setTilt(false);note.textContent='No tilt readings from this device. Use the stick.'}},1500)}
 tiltB.hidden=!(window.DeviceOrientationEvent&&matchMedia('(pointer: coarse)').matches);
-if(matchMedia('(pointer: coarse)').matches)$('#drive .cap p').textContent='Knock down the cones. Slide the stick to steer, or tilt your phone.';
+if(matchMedia('(pointer: coarse)').matches)$('#drive .cap p').textContent='Knock down cones or race a lap through the gates. Slide the stick to steer, or tilt your phone.';
 tiltB.onclick=async()=>{if(tilting)return setTilt(false);
   try{if(typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted'){note.textContent='Motion access was not allowed. Use the stick.';return}}
   catch(e){note.textContent='Motion access is not available here. Use the stick.';return}
@@ -775,6 +780,7 @@ function physics(dt){
   lat*=Math.exp(-dt*(keys.h?1.1:6));c.h+=u/2.62*Math.tan(c.steer)*dt*(keys.h?1.6:1);
   c.vx=fx*u+rx*lat;c.vz=fz*u+rz*lat;c.x+=c.vx*dt;c.z+=c.vz*dt;c.u=u;
   const d=Math.hypot(c.x,c.z);if(d>29){c.x*=29/d;c.z*=29/d;c.vx*=-.35;c.vz*=-.35}
+  lapStep(c,dt);
   if((Math.abs(lat)>1.6||(keys.h&&Math.abs(u)>4))&&dt)for(const s of[-.8,.8]){dummy.position.set(c.x-fx*1.34+rx*s,.006,c.z-fz*1.34+rz*s);dummy.rotation.y=c.h;dummy.updateMatrix();skid.setMatrixAt(skidN%SK,dummy.matrix);skidN++;skid.count=Math.min(SK,skidN);skid.instanceMatrix.needsUpdate=true}
   for(const o of cones){const m=o.userData,dx=o.position.x-c.x,dz=o.position.z-c.z,lx=dx*fx+dz*fz,lz=dx*rx+dz*rz;
     if(Math.abs(lx)<2.5&&Math.abs(lz)<1.2&&o.position.y<.9&&Math.hypot(c.vx,c.vz)>.6){
@@ -782,6 +788,34 @@ function physics(dt){
       if(!m.hit){m.hit=true;$('#cones').textContent=++hits+' of 30 cones'+(hits===30?'. All down.':'')}}
     if(m.hit){m.v.y-=14*dt;o.position.addScaledVector(m.v,dt);if(o.position.y<=0){o.position.y=0;m.v.y*=-.35;m.v.x*=Math.exp(-dt*3);m.v.z*=Math.exp(-dt*3);o.rotation.x+=(HP-o.rotation.x)*(1-Math.exp(-dt*6));m.spin.multiplyScalar(Math.exp(-dt*8))}
       o.rotation.x+=m.spin.x*dt;o.rotation.y+=m.spin.y*dt;o.rotation.z+=m.spin.z*dt}}}
+
+/* ---------- a timed lap: six gates on a ring outside the cones, taken in order ---------- */
+const lapG=new T.Group();world.add(lapG);lapG.visible=false;
+const GATES=[0,1,2,3,4,5].map(n=>{const a=(n+.5)/6*TAU,mat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.3}),g=new T.Group();
+  for(const r of[20,26]){const p=new T.Mesh(new T.CylinderGeometry(.09,.09,2.2,10),mat);p.position.set(Math.cos(a)*r,1.1,Math.sin(a)*r);g.add(p)}
+  const line=new T.Mesh(new T.BoxGeometry(6,.02,.2),mat);line.position.set(Math.cos(a)*23,.02,Math.sin(a)*23);line.rotation.y=-a;g.add(line);
+  lapG.add(g);return{a,mat}});
+/* an arrow on screen, above the car, that turns towards the next gate even when it is behind you */
+const arrow=$('#arrow');
+let gateN=0,lapT=0,timing=false,best=0,wasAng=0;try{best=+localStorage.getItem('lap')||0}catch(e){}
+const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v)),secs_=t=>t.toFixed(1)+' s';
+function aim(){GATES.forEach((g,n)=>{g.mat.color.setHex(n===gateN?0xff3b30:0xffffff);g.mat.opacity=n===gateN?1:.3})}
+const lapSay=t=>{$('#lapmsg').textContent=t};
+function resetLap(){gateN=0;lapT=0;timing=false;wasAng=0;aim();$('#laptime').textContent='';lapSay(best?`Best lap ${secs_(best)}. Cross the red gate to start.`:'Cross the red gate to start a lap.')}
+function lapStep(c,dt){
+  const ang=Math.atan2(c.z,c.x),r=Math.hypot(c.x,c.z),g=GATES[gateN],before=wrap(wasAng-g.a),now=wrap(ang-g.a);wasAng=ang;
+  if(timing)lapT+=dt;
+  if(r>19.6&&r<26.4&&Math.abs(before)<.6&&Math.abs(now)<.6&&(before<0)!==(now<0)){
+    if(gateN===0){
+      if(timing){const rec=!best||lapT<best;if(rec){best=lapT;try{localStorage.setItem('lap',best.toFixed(2))}catch(e){}}
+        lapSay(rec?`Lap ${secs_(lapT)}, your best so far.`:`Lap ${secs_(lapT)}. Best ${secs_(best)}.`)}
+      else lapSay('');
+      timing=true;lapT=0}
+    else if(gateN===1)lapSay('');
+    gateN=(gateN+1)%6;aim()}
+  if(timing)setText($('#laptime'),`${secs_(lapT)}, gate ${gateN||6} of 6`);
+  const t=GATES[gateN].a,dx=Math.cos(t)*23-c.x,dz=Math.sin(t)*23-c.z,h=Math.atan2(-dz,dx);
+  arrow.style.transform=`rotate(${-wrap(h-c.h)}rad)`}
 
 /* ---------- drag to look ---------- */
 let drag=null,orbit=0,orbitNow=0;
@@ -878,7 +912,7 @@ function frame(now){
 
   /* floor */
   floorU.uGrid.value+=(((i===4)?1:0)-floorU.uGrid.value)*k;
-  shadow.visible=i!==4;coneG.visible=skid.visible=i===5;
+  shadow.visible=i!==4;coneG.visible=skid.visible=i===5;lapG.visible=driving;
 
   /* camera */
   let [az,el,r,tx_,ty,tz,sx,sy]=pose;{const m=cur.info.motor,w=j===3?1-mix:j===2?mix:0;if(w){if(m.front)az=lerp(az,Math.PI-az,w);tx_=lerp(tx_,tx_+(m.at[0]+1.74)*(tx_<-.3?1:clamp(-tx_/.3)),w)}}
@@ -1000,7 +1034,7 @@ choose(0);ready=true;words.forEach((w,q)=>w.textContent=q===1?SIG[at].word:WORDS
     try{const o=buildCar(i);if(!o)return;built[i]=o;R.compile(o.rig,cam,scene);o.rig.visible=false}catch(e){console.error(e);return}
     setTimeout(()=>idle(warm),600)};
   const go=()=>{if(!window.SPLIT)setTimeout(()=>idle(warm),2500)};if(document.readyState==='complete')go();else addEventListener('load',go)}
-{const hidden=[cur.engine.eng,ring,coneG,rush,...cur.ghosts];hidden.forEach(o=>o.visible=true);R.compile(scene,cam);hidden.forEach(o=>o.visible=false)}
+{const hidden=[cur.engine.eng,ring,coneG,lapG,rush,...cur.ghosts];hidden.forEach(o=>o.visible=true);R.compile(scene,cam);hidden.forEach(o=>o.visible=false)}
 requestAnimationFrame(frame);
 })();
 </script>
