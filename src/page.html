@@ -1,0 +1,66 @@
+<title>911 fan project</title>
+<meta name="claude:search" content="Unofficial fan page about the Porsche 911 Carrera 4S, built as a scrolling 3D film. Start the engine, look inside at the flat six, drive the car around cones and change its paint.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:ital,wdth,wght@0,50..125,100..900;1,50..125,100..900&display=swap">
+<style>
+<!--styles-->
+</style>
+
+<div id="sky" aria-hidden="true"></div>
+<div id="words" aria-hidden="true"></div>
+<canvas id="gl" role="img" aria-label="Three dimensional Porsche 911 Carrera 4S in a dark studio"></canvas>
+<div id="leds" aria-hidden="true"></div>
+<header><b>911 <em>fan project</em></b><button type="button" id="shift" aria-expanded="false" aria-controls="gate" aria-label="Chapters"><i>N</i><span></span><svg viewBox="30 20 240 190" aria-hidden="true"><path d="M50 40V190M150 40V190M250 40V190M50 115H250"/><circle cx="150" cy="115" r="30"/></svg></button><button type="button" id="mute" aria-pressed="false">Sound off</button></header>
+<div id="gate" role="dialog" aria-label="Choose a chapter" hidden><div class="box"><svg viewBox="0 0 300 230" aria-hidden="true"></svg><div id="knob" aria-hidden="true">N</div></div></div>
+<div id="tags" aria-hidden="true"></div><div id="dims" aria-hidden="true"></div>
+
+<main>
+<section id="ignite" data-name="Start" style="--h:180vh"><div class="pin">
+  <div class="cap"><h1><span class="cn">Carrera 4S</span>.<br>Turn the key.</h1><p>An unofficial fan film you can scroll through, and then drive.</p>
+  <div class="row"><button type="button" id="start"><i></i>Loading</button></div>
+  <div class="row garage" role="group" aria-label="Choose a car"></div></div>
+  <div class="tach"><b id="rpm">0</b><span>rpm</span><div class="bar"><i id="rpmbar"></i></div></div>
+</div></section>
+<section id="stance" data-name="Signature" style="--h:300vh"><div class="pin">
+  <div class="cap"><h2 id="stanceh">The engine hangs out the back.</h2><p id="stancep">Scroll to move around the car. Drag sideways to look for yourself.</p></div>
+</div></section>
+<section id="speed" data-name="Speed" style="--h:340vh"><div class="pin">
+  <div class="cap"><h2>Flat out.</h2><p>Scroll to build speed on the studio's rolling road. The <span class="cn">Carrera 4S</span> tops out at <span id="topv">299</span> km/h.</p></div>
+  <div class="tach"><b id="kmh">0</b><span>km/h</span></div>
+</div></section>
+<section id="engine" data-name="Engine" style="--h:400vh"><div class="pin">
+  <div class="cap"><h2 id="engh">Six, lying flat.</h2><p><span id="engb">3.8 litres behind the rear axle.</span> Scroll to turn it over and follow the firing order. The engine is an illustration.</p>
+  <div class="order" id="order"></div></div>
+</div></section>
+<section id="plan" data-name="Plan" style="--h:200vh"><div class="pin">
+  <div class="cap"><h2>On paper.</h2>
+  <dl class="figs" id="figs"></dl></div>
+</div></section>
+<section id="drive" data-name="Drive" style="--h:180vh"><div class="pin">
+  <div class="cap"><h2>Your turn.</h2><p>Knock down cones or race a lap through the gates. Use arrow keys or WASD, with space for the handbrake.</p>
+  <div class="row"><button type="button" id="take" aria-pressed="false">Take the wheel</button><span id="cones">0 of 30 cones</span><span id="lap"><b id="laptime"></b><span id="lapmsg" role="status"></span></span><button type="button" id="tilt" aria-pressed="false" hidden>Tilt to steer</button><span id="tiltnote" role="status"></span></div></div>
+  <div class="tach"><b id="dkmh">0</b><span>km/h</span></div>
+</div></section>
+<section id="finish" data-name="Paint" style="--h:160vh"><div class="pin">
+  <div class="cap"><h2>Leave it in <span id="pname">Red</span>.</h2><p>Pick a paint and drag sideways to turn the car.</p>
+  <div class="row sw" role="group" aria-label="Paint colour"></div>
+  <div class="row garage" role="group" aria-label="Choose a car"></div>
+  <div class="row"><button type="button" id="top">Watch it again</button></div></div>
+</div></section>
+</main>
+<footer id="end">
+  <div class="band" id="band" aria-hidden="true"></div>
+  <div class="wrap">
+    <h2>Pick your next start.</h2>
+    <div class="line" id="line" role="group" aria-label="Choose a car"></div>
+    <div class="ends"><button type="button" id="again">Back to the start</button><a href="https://github.com/Haroon2697/Car-garage" target="_blank" rel="noopener">See the code on GitHub</a></div>
+    <div class="fine" id="fine"></div>
+  </div>
+  <div class="mark" id="mark" role="img" aria-label="Car garage"></div>
+</footer>
+
+<div id="arrow" aria-hidden="true"></div>
+<div id="pad" aria-label="Driving controls"><div id="stick" role="slider" tabindex="0" aria-label="Steering" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i></div><div><button type="button" data-k="b">Brake</button><button type="button" data-k="g">Go</button></div></div>
+
+
+<!--scripts-->

@@ -30,5 +30,7 @@ for m in car['meshes']:
     meta.append({k:m[k] for k in('layer','mat','nv','ni','w')}|({'u':1} if u is not None else {}))
 car['meshes']=meta
 blob=gzip.compress(b''.join(out),9,mtime=0)
-pathlib.Path(f'car{S}.bin').write_bytes(blob);pathlib.Path(f'carmeta{S}.json').write_text(json.dumps(car,separators=(',',':')))
+NAME=S.lstrip('_') or '911'
+OUT=pathlib.Path(__file__).resolve().parent.parent/'models'
+(OUT/f'{NAME}.bin').write_bytes(blob);(OUT/f'{NAME}.json').write_text(json.dumps(car,separators=(',',':')))
 print('car',len(src)//1024,'KB ->',(len(blob)+len(json.dumps(car)))//1024,'KB')
