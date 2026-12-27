@@ -1,33 +1,66 @@
-# Car garage
+# Car Garage
 
-**Live site:** https://haroon2697.github.io/Car-garage/
+Four supercars in a 3D studio, in the browser. Scroll through a film about each one, start the engine, look inside and drive it.
 
-An unofficial, scroll-driven fan project with four cars in one studio: Porsche 911 Carrera 4S, Ferrari F40, BMW M4 CSL and Lamborghini Centenario.
+**[Open the live site](https://haroon2697.github.io/Car-garage/)**
 
-Start the engine and hear it, scroll through a different signature moment for each car, look inside in x-ray, drive among the cones or race a timed lap with keys, a touch stick or phone tilt, and change the paint.
+![Scrolling from the first view through the signature shot, the speed run, the x-ray engine and the plan view](docs/scroll.gif)
 
-## Run it
+An unofficial fan project with a Porsche 911 Carrera 4S, a Ferrari F40, a BMW M4 CSL and a Lamborghini Centenario.
 
-Open `index.html` in a current browser. It carries the 911, and the other cars are fetched from `cars/` when you pick them. `python3 build.py` also writes `single.html`, one file with all four cars.
+## What you can do
 
-## Edit it
+- Scroll a different signature moment for each car: the 911's rear engine, the F40's wing, the M4's nose and the Centenario's diffuser.
+- Start the engine and rev it, with a different firing order and note for each car.
+- See the engine layout through an x-ray view.
+- Drive among 30 cones, or race a timed lap through six gates, with the keyboard, a touch stick or phone tilt.
+- Change the paint.
 
-The page source is `src/index.html`. After a change, rebuild:
+| Ferrari F40 | BMW M4 CSL |
+|---|---|
+| ![F40 rear wing](docs/f40.jpg) | ![M4 CSL nose](docs/m4.jpg) |
+| **Lamborghini Centenario** | **X-ray** |
+| ![Centenario rear](docs/centenario.jpg) | ![911 with its flat-six visible](docs/x-ray.jpg) |
+
+![Drive mode](docs/drive.jpg)
+
+## How it works
+
+Plain JavaScript and [three.js](https://threejs.org), with no framework.
+
+- **Small downloads.** Each model is simplified, quantised, delta-encoded and gzipped. The first visit transfers about 1.4 MB with gzip, and the other three cars load only when picked. A progress bar counts the bytes as they arrive.
+- **Engine sound without recordings.** Each cylinder's exhaust pulse is placed according to the engine's firing order, rendered into loops in a Web Worker and blended by revs and throttle. Turbo whistle, limiter and gear changes are layered on top.
+- **One scene, scroll as the timeline.** Each section defines its own camera path, and scroll position moves along it.
+- **Keeping it smooth.** The page lowers its render resolution when frames get slow.
+- **Checked on every push.** A headless browser uses the whole site at desktop and phone size and fails on any error. It also confirms the built files match the source.
+
+## Project layout
+
+    src/
+      page.html        the page's markup
+      styles/          CSS, joined in number order
+      js/              the app, joined in number order into one script
+      car-decode.js    unpacks a model
+      loader.js        downloads the big files with a progress bar (website only)
+    models/            packed car geometry and its description
+    vendor/            three.js and fflate, with their licences
+    tools/             model conversion scripts and the site check
+    docs/              pictures for this page
+    build.py           turns src/ and models/ into the site
+
+`index.html`, `cars/` and `single.html` are generated. Edit `src/`, not those.
+
+## Build and check
 
     python3 build.py
+    python3 tools/check.py     # needs: pip install playwright && playwright install chromium
 
-`tools/` holds the scripts that prepared the 3D models. They expect the original `.glb` downloads, which are not in this repository, so edit their paths before running them.
+To view it locally, open `single.html`, which holds everything in one file, or serve the folder with `python3 -m http.server`.
 
-## GitHub Pages
+The conversion scripts in `tools/` expect the original `.glb` downloads, which are not in this repository.
 
-Settings, Pages, "Deploy from a branch", then `main` and `/ (root)`.
+## Credits and notes
 
-## Notes
+Model authors and licences are in [CREDITS.md](CREDITS.md). Keep them if you share or change the project.
 
-This project is not affiliated with or endorsed by any car maker. Names and marks belong to their owners. Engine sounds are generated in the browser and the engines shown in x-ray are illustrations.
-
-Model credits and licences are in [CREDITS.md](CREDITS.md). Keep them if you share or change the project.
-
-## Check
-
-`python3 build.py && python3 tools/check.py` uses the site on a desktop and a phone screen and fails on any error. GitHub runs it on every push.
+This project is not affiliated with or endorsed by any car maker. Names and marks belong to their owners. The engine sounds are generated in the browser and the engines shown in x-ray are illustrations.

@@ -2,7 +2,7 @@
 
 ## 3D models
 
-The converted models in `src/*.bin` stay under the licence of their source.
+The converted models in `models/*.bin` stay under the licence of their source.
 
 - **Porsche Carrera 4S:** adapted from [(FREE) Porsche 911 Carrera 4S](https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf) by Lionsharp Studios, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Simplified, front wheels straightened, badges and plates removed.
 - **Ferrari F40:** adapted from [Ferrari f40](https://sketchfab.com/3d-models/ferrari-f40-52a66c41cfcd4f999fb1b1c49bf24d70) by Black Snow, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Simplified, recoloured, logos removed.
@@ -11,7 +11,7 @@ The converted models in `src/*.bin` stay under the licence of their source.
 
 ## Share image
 
-`share.jpg` is made from renders of the four models above, so their credits apply to it.
+`share.jpg` and the pictures in `docs/` are made from renders of the four models above, so their credits apply to them.
 
 ## Code
 
