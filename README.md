@@ -27,3 +27,7 @@ Settings, Pages, "Deploy from a branch", then `main` and `/ (root)`.
 This project is not affiliated with or endorsed by any car maker. Names and marks belong to their owners. Engine sounds are generated in the browser and the engines shown in x-ray are illustrations.
 
 Model credits and licences are in [CREDITS.md](CREDITS.md). Keep them if you share or change the project.
+
+## Check
+
+`python3 build.py && python3 tools/check.py` uses the site on a desktop and a phone screen and fails on any error. GitHub runs it on every push.
